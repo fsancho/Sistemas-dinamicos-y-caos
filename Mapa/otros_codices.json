@@ -1,6 +1,516 @@
 {
- "en_portal": false,
- "portal": "",
- "nota": "este códice no está en el portal",
- "conceptos": {}
+ "en_portal": true,
+ "portal": "https://codicarium.eu/",
+ "nota": "",
+ "conceptos": {
+  "azar_o_regla.prediccion_vecinos": [
+   {
+    "tipo": "relacionado",
+    "libro": "Inteligencia Artificial en Julia",
+    "nombre": "k vecinos más cercanos (kNN)",
+    "capitulo": "Modelos Básicos",
+    "url": "https://fsancho.github.io/Inteligencia-Artificial/Temas/Modelos_Basicos/index.html#knn_un_modelo_supervisado_basado_en_ejemplos"
+   }
+  ],
+  "azar_o_regla.series_barajadas": [
+   {
+    "tipo": "relacionado",
+    "libro": "Inteligencia Artificial en Julia",
+    "nombre": "Prueba de hipótesis y p-valor",
+    "capitulo": "Metodología Experimental",
+    "url": "https://fsancho.github.io/Inteligencia-Artificial/Temas/Metodologia_Experimental/index.html#comparar_dos_algoritmos"
+   },
+   {
+    "tipo": "relacionado",
+    "libro": "Inteligencia Artificial en Julia",
+    "nombre": "Prueba de permutación",
+    "capitulo": "Metodología Experimental",
+    "url": "https://fsancho.github.io/Inteligencia-Artificial/Temas/Metodologia_Experimental/index.html#comparar_dos_algoritmos/emparejar"
+   }
+  ],
+  "azar_o_regla.sin_correlacion": [
+   {
+    "tipo": "relacionado",
+    "libro": "Introducción a la Inferencia Causal",
+    "nombre": "Correlación no implica causalidad",
+    "capitulo": "Motivación",
+    "url": "https://fsancho.github.io/Introduccion-a-la-Inferencia-Causal/Temas/Motivacion/index.html#correlaci%C3%B3n_no_implica_causalidad"
+   },
+   {
+    "tipo": "relacionado",
+    "libro": "Probabilidad con simulación",
+    "nombre": "Sucesos independientes",
+    "capitulo": "Un positivo que casi nunca lo es",
+    "url": "https://fsancho.github.io/Probabilidad-con-simulacion/Temas/Un_Positivo_que_Casi_Nunca_lo_Es/index.html#la_teor%C3%ADa/independencia"
+   }
+  ],
+  "dar_vueltas_sin_repetir.weyl": [
+   {
+    "tipo": "relacionado",
+    "libro": "Probabilidad con simulación",
+    "nombre": "Las frecuencias se acercan a las probabilidades",
+    "capitulo": "Por qué funciona simular",
+    "url": "https://fsancho.github.io/Probabilidad-con-simulacion/Temas/Por_que_Funciona_Simular/index.html#la_teor%C3%ADa/la_ley_d%C3%A9bil"
+   }
+  ],
+  "donde_pasa_el_tiempo.birkhoff": [
+   {
+    "tipo": "mismo",
+    "libro": "Fractales y Procesos Iterados",
+    "nombre": "Teorema ergódico de Birkhoff",
+    "capitulo": "Convergencia del juego del caos a la medida invariante",
+    "url": "https://fsancho.github.io/Fractales-y-Procesos-Iterados/Temas/Convergencia_del_Juego_del_Caos_a_la_Medida_Invariante/index.html#una_demostraci%C3%B3n_con_teor%C3%ADa_erg%C3%B3dica_el_teorema_de_elton"
+   },
+   {
+    "tipo": "relacionado",
+    "libro": "Probabilidad con simulación",
+    "nombre": "Ley fuerte de los grandes números",
+    "capitulo": "Por qué funciona simular",
+    "url": "https://fsancho.github.io/Probabilidad-con-simulacion/Temas/Por_que_Funciona_Simular/index.html#la_teor%C3%ADa/la_ley_fuerte"
+   }
+  ],
+  "donde_pasa_el_tiempo.densidad_logistica": [
+   {
+    "tipo": "relacionado",
+    "libro": "Probabilidad con simulación",
+    "nombre": "Densidad de una variable continua",
+    "capitulo": "Elegir una cuerda al azar",
+    "url": "https://fsancho.github.io/Probabilidad-con-simulacion/Temas/Elegir_una_Cuerda_al_Azar/index.html#la_teor%C3%ADa/cuando_ning%C3%BAn_valor_tiene_probabilidad"
+   }
+  ],
+  "donde_pasa_el_tiempo.ergodico": [
+   {
+    "tipo": "relacionado",
+    "libro": "Fractales y Procesos Iterados",
+    "nombre": "El shift de Bernoulli es mezclante y ergódico",
+    "capitulo": "Convergencia del juego del caos a la medida invariante",
+    "url": "https://fsancho.github.io/Fractales-y-Procesos-Iterados/Temas/Convergencia_del_Juego_del_Caos_a_la_Medida_Invariante/index.html#una_demostraci%C3%B3n_con_teor%C3%ADa_erg%C3%B3dica_el_teorema_de_elton"
+   }
+  ],
+  "donde_pasa_el_tiempo.metodo_ulam": [
+   {
+    "tipo": "relacionado",
+    "libro": "Probabilidad con simulación",
+    "nombre": "Cadena de Márkov",
+    "capitulo": "Olvidar el principio",
+    "url": "https://fsancho.github.io/Probabilidad-con-simulacion/Temas/Olvidar_el_Principio/index.html#la_teor%C3%ADa/cadenas_de_m%C3%A1rkov"
+   }
+  ],
+  "donde_pasa_el_tiempo.reparto_invariante": [
+   {
+    "tipo": "relacionado",
+    "libro": "Fractales y Procesos Iterados",
+    "nombre": "Medida invariante de un IFS probabilístico",
+    "capitulo": "Medida invariante asociada a un IFS probabilístico",
+    "url": "https://fsancho.github.io/Fractales-y-Procesos-Iterados/Temas/Medida_Invariante_Asociada_a_un_ifs_Probabilistico/index.html"
+   },
+   {
+    "tipo": "relacionado",
+    "libro": "Probabilidad con simulación",
+    "nombre": "Distribución estacionaria",
+    "capitulo": "Olvidar el principio",
+    "url": "https://fsancho.github.io/Probabilidad-con-simulacion/Temas/Olvidar_el_Principio/index.html#la_teor%C3%ADa/el_reparto_que_no_cambia"
+   }
+  ],
+  "el_gato_que_vuelve.mezcla": [
+   {
+    "tipo": "relacionado",
+    "libro": "Fractales y Procesos Iterados",
+    "nombre": "El shift de Bernoulli es mezclante y ergódico",
+    "capitulo": "Convergencia del juego del caos a la medida invariante",
+    "url": "https://fsancho.github.io/Fractales-y-Procesos-Iterados/Temas/Convergencia_del_Juego_del_Caos_a_la_Medida_Invariante/index.html#una_demostraci%C3%B3n_con_teor%C3%ADa_erg%C3%B3dica_el_teorema_de_elton"
+   },
+   {
+    "tipo": "relacionado",
+    "libro": "Probabilidad con simulación",
+    "nombre": "Las cadenas regulares olvidan",
+    "capitulo": "Olvidar el principio",
+    "url": "https://fsancho.github.io/Probabilidad-con-simulacion/Temas/Olvidar_el_Principio/index.html#la_teor%C3%ADa/olvidar"
+   }
+  ],
+  "el_gato_que_vuelve.recurrencia_poincare": [
+   {
+    "tipo": "relacionado",
+    "libro": "Probabilidad con simulación",
+    "nombre": "Paseo al azar",
+    "capitulo": "La ruina del jugador",
+    "url": "https://fsancho.github.io/Probabilidad-con-simulacion/Temas/La_Ruina_del_Jugador/index.html#m%C3%A1s_all%C3%A1_del_casino/se_vuelve_siempre_casa"
+   }
+  ],
+  "el_tiempo_que_hara.atractor_extrano": [
+   {
+    "tipo": "relacionado",
+    "libro": "Fractales y Procesos Iterados",
+    "nombre": "Teorema de Hutchinson",
+    "capitulo": "Sistemas de funciones iteradas: el teorema de  Hutchinson",
+    "url": "https://fsancho.github.io/Fractales-y-Procesos-Iterados/Temas/Sistemas_de_Funciones_Iteradas_el_Teorema_de_Hutchinson/index.html"
+   }
+  ],
+  "escribirlo_con_dos_letras.cantor_escapes": [
+   {
+    "tipo": "relacionado",
+    "libro": "Fractales y Procesos Iterados",
+    "nombre": "$\\mathcal J(f_c)$ como atractor de un IFS cuando $c\\notin\\mathcal M$",
+    "capitulo": "Polinomios cuadráticos: el conjunto de Mandelbrot",
+    "url": "https://fsancho.github.io/Fractales-y-Procesos-Iterados/Temas/P4_Polinomios_Cuadraticos_el_Conjunto_de_Mandelbrot/index.html#recordatorio_la_m%C3%A9trica_hiperb%C3%B3lica"
+   },
+   {
+    "tipo": "relacionado",
+    "libro": "Fractales y Procesos Iterados",
+    "nombre": "Conjunto ternario de Cantor",
+    "capitulo": "Introducción",
+    "url": "https://fsancho.github.io/Fractales-y-Procesos-Iterados/Temas/Introduccion_IFS/index.html"
+   }
+  ],
+  "escribirlo_con_dos_letras.caos": [
+   {
+    "tipo": "mismo",
+    "libro": "Fractales y Procesos Iterados",
+    "nombre": "Dinámica caótica sobre $\\mathcal J(f)$ (caos de Devaney)",
+    "capitulo": "Propiedades del conjunto de Julia",
+    "url": "https://fsancho.github.io/Fractales-y-Procesos-Iterados/Temas/P4_Propiedades_del_Conjunto_de_Julia/index.html#din%C3%A1mica_ca%C3%B3tica_sobre_mathcal_jf"
+   },
+   {
+    "tipo": "relacionado",
+    "libro": "Inteligencia Artificial en Julia",
+    "nombre": "Clases de Wolfram",
+    "capitulo": "Sistemas Complejos y Emergencia",
+    "url": "https://fsancho.github.io/Inteligencia-Artificial/Temas/Sistemas_Complejos/index.html#aut%C3%B3matas_celulares_elementales/las_cuatro_clases_de_wolfram"
+   }
+  ],
+  "escribirlo_con_dos_letras.conjugacion": [
+   {
+    "tipo": "mismo",
+    "libro": "Fractales y Procesos Iterados",
+    "nombre": "Conjugación afín de polinomios",
+    "capitulo": "Dinámica de polinomios: primeras definiciones",
+    "url": "https://fsancho.github.io/Fractales-y-Procesos-Iterados/Temas/P4_Dinamica_de_Polinomios_Primeras_Definiciones/index.html#%C3%B3rbitas_puntos_peri%C3%B3dicos_y_multiplicadores"
+   }
+  ],
+  "escribirlo_con_dos_letras.dinamica_simbolica": [
+   {
+    "tipo": "relacionado",
+    "libro": "Fractales y Procesos Iterados",
+    "nombre": "Direcciones de los puntos del atractor",
+    "capitulo": "El espacio de códigos y el atractor",
+    "url": "https://fsancho.github.io/Fractales-y-Procesos-Iterados/Temas/El_Espacio_de_Codigos_y_el_Atractor/index.html"
+   },
+   {
+    "tipo": "relacionado",
+    "libro": "Fractales y Procesos Iterados",
+    "nombre": "Palabras y espacio de códigos",
+    "capitulo": "El espacio de códigos y el atractor",
+    "url": "https://fsancho.github.io/Fractales-y-Procesos-Iterados/Temas/El_Espacio_de_Codigos_y_el_Atractor/index.html"
+   }
+  ],
+  "estirar_y_doblar.dimension_cajas": [
+   {
+    "tipo": "mismo",
+    "libro": "Fractales y Procesos Iterados",
+    "nombre": "Dimensión por cajas",
+    "capitulo": "La dimensión por cajas",
+    "url": "https://fsancho.github.io/Fractales-y-Procesos-Iterados/Temas/P3La_Dimension_por_Cajas/index.html#definici%C3%B3n"
+   },
+   {
+    "tipo": "relacionado",
+    "libro": "Algoritmos y complejidad",
+    "nombre": "Multiplicación de Karatsuba",
+    "capitulo": "Multiplicar con menos",
+    "url": "https://fsancho.github.io/Algoritmos-y-complejidad/Temas/Multiplicar_con_Menos/index.html#la_teor%C3%ADa/tres_en_vez_de_cuatro"
+   },
+   {
+    "tipo": "relacionado",
+    "libro": "Fractales y Procesos Iterados",
+    "nombre": "Estimación numérica de la dimensión por conteo de cajas",
+    "capitulo": "La dimensión por cajas",
+    "url": "https://fsancho.github.io/Fractales-y-Procesos-Iterados/Temas/P3La_Dimension_por_Cajas/index.html#propiedades_de_la_dimensi%C3%B3n_por_cajas"
+   }
+  ],
+  "estirar_y_doblar.kaplan_yorke": [
+   {
+    "tipo": "relacionado",
+    "libro": "Fractales y Procesos Iterados",
+    "nombre": "Dimensión de semejanza y ecuación de Moran",
+    "capitulo": "Dimensión de atractores: el teorema de Moran",
+    "url": "https://fsancho.github.io/Fractales-y-Procesos-Iterados/Temas/P3Dimension_de_Atractores_el_Teorema_de_Moran/index.html#la_dimensi%C3%B3n_de_semejanza"
+   }
+  ],
+  "la_tecla_del_coseno.contraccion": [
+   {
+    "tipo": "mismo",
+    "libro": "Fractales y Procesos Iterados",
+    "nombre": "Teorema de la contracción de Banach",
+    "capitulo": "Previo sobre Espacios Métricos",
+    "url": "https://fsancho.github.io/Fractales-y-Procesos-Iterados/Temas/Previo_Sobre_Espacios_Metricos/index.html#el_teorema_de_la_contracci%C3%B3n_de_banach"
+   },
+   {
+    "tipo": "relacionado",
+    "libro": "Fractales y Procesos Iterados",
+    "nombre": "Aplicación contractiva",
+    "capitulo": "Previo sobre Espacios Métricos",
+    "url": "https://fsancho.github.io/Fractales-y-Procesos-Iterados/Temas/Previo_Sobre_Espacios_Metricos/index.html#el_teorema_de_la_contracci%C3%B3n_de_banach"
+   },
+   {
+    "tipo": "relacionado",
+    "libro": "Fractales y Procesos Iterados",
+    "nombre": "Teorema de Hutchinson",
+    "capitulo": "Sistemas de funciones iteradas: el teorema de  Hutchinson",
+    "url": "https://fsancho.github.io/Fractales-y-Procesos-Iterados/Temas/Sistemas_de_Funciones_Iteradas_el_Teorema_de_Hutchinson/index.html"
+   },
+   {
+    "tipo": "relacionado",
+    "libro": "Inteligencia Artificial en Julia",
+    "nombre": "Iteración del valor",
+    "capitulo": "Procesos de Decisión de Markov",
+    "url": "https://fsancho.github.io/Inteligencia-Artificial/Temas/Procesos_Decision_Markov/index.html#algoritmos_para_toma_de_decisiones/iteraci%C3%B3n_del_valor"
+   }
+  ],
+  "la_tecla_del_coseno.estabilidad_pendiente": [
+   {
+    "tipo": "relacionado",
+    "libro": "Fractales y Procesos Iterados",
+    "nombre": "Puntos periódicos, ciclos y multiplicadores",
+    "capitulo": "Dinámica de polinomios: primeras definiciones",
+    "url": "https://fsancho.github.io/Fractales-y-Procesos-Iterados/Temas/P4_Dinamica_de_Polinomios_Primeras_Definiciones/index.html#%C3%B3rbitas_puntos_peri%C3%B3dicos_y_multiplicadores"
+   },
+   {
+    "tipo": "relacionado",
+    "libro": "Inteligencia Artificial en Julia",
+    "nombre": "Derivada y regla de la cadena",
+    "capitulo": "Fundamentos Matemáticos",
+    "url": "https://fsancho.github.io/Inteligencia-Artificial/Temas/Fundamentos_Matematicos/index.html#c%C3%A1lculo/derivadas_y_regla_de_la_cadena"
+   }
+  ],
+  "la_tecla_del_coseno.newton_iterado": [
+   {
+    "tipo": "relacionado",
+    "libro": "Algoritmos y complejidad",
+    "nombre": "Buscar la respuesta por mitades",
+    "capitulo": "Adivinar un número",
+    "url": "https://fsancho.github.io/Algoritmos-y-complejidad/Temas/Adivinar_un_Numero/index.html#m%C3%A1s_all%C3%A1_del_juego/la_ra%C3%ADz_de_dos"
+   }
+  ],
+  "la_tecla_del_coseno.orbita": [
+   {
+    "tipo": "mismo",
+    "libro": "Fractales y Procesos Iterados",
+    "nombre": "Iteradas, órbitas y puntos fijos",
+    "capitulo": "Previo sobre Espacios Métricos",
+    "url": "https://fsancho.github.io/Fractales-y-Procesos-Iterados/Temas/Previo_Sobre_Espacios_Metricos/index.html#el_teorema_de_la_contracci%C3%B3n_de_banach"
+   },
+   {
+    "tipo": "relacionado",
+    "libro": "Fractales y Procesos Iterados",
+    "nombre": "Puntos periódicos, ciclos y multiplicadores",
+    "capitulo": "Dinámica de polinomios: primeras definiciones",
+    "url": "https://fsancho.github.io/Fractales-y-Procesos-Iterados/Temas/P4_Dinamica_de_Polinomios_Primeras_Definiciones/index.html#%C3%B3rbitas_puntos_peri%C3%B3dicos_y_multiplicadores"
+   }
+  ],
+  "la_tecla_del_coseno.punto_fijo": [
+   {
+    "tipo": "relacionado",
+    "libro": "Fractales y Procesos Iterados",
+    "nombre": "Iteradas, órbitas y puntos fijos",
+    "capitulo": "Previo sobre Espacios Métricos",
+    "url": "https://fsancho.github.io/Fractales-y-Procesos-Iterados/Temas/Previo_Sobre_Espacios_Metricos/index.html#el_teorema_de_la_contracci%C3%B3n_de_banach"
+   },
+   {
+    "tipo": "relacionado",
+    "libro": "Fractales y Procesos Iterados",
+    "nombre": "Puntos periódicos, ciclos y multiplicadores",
+    "capitulo": "Dinámica de polinomios: primeras definiciones",
+    "url": "https://fsancho.github.io/Fractales-y-Procesos-Iterados/Temas/P4_Dinamica_de_Polinomios_Primeras_Definiciones/index.html#%C3%B3rbitas_puntos_peri%C3%B3dicos_y_multiplicadores"
+   },
+   {
+    "tipo": "relacionado",
+    "libro": "Inteligencia Artificial en Julia",
+    "nombre": "Energía y atractores de Hopfield",
+    "capitulo": "Sistemas Complejos y Emergencia",
+    "url": "https://fsancho.github.io/Inteligencia-Artificial/Temas/Sistemas_Complejos/index.html#del_aut%C3%B3mata_la_red_neuronal/redes_de_hopfield_memorias_que_son_atractores"
+   }
+  ],
+  "pescar_un_poco_mas.histeresis": [
+   {
+    "tipo": "relacionado",
+    "libro": "Inteligencia Artificial en Julia",
+    "nombre": "Histéresis en la reconsideración",
+    "capitulo": "Arquitecturas de Agentes",
+    "url": "https://fsancho.github.io/Inteligencia-Artificial/Temas/Arquitecturas_de_Agentes/index.html#la_arquitectura_bdi/el_ciclo_bdi"
+   }
+  ],
+  "relojes_que_se_ponen_de_acuerdo.acoplamiento_critico": [
+   {
+    "tipo": "relacionado",
+    "libro": "Inteligencia Artificial en Julia",
+    "nombre": "Criticidad autoorganizada",
+    "capitulo": "Sistemas Complejos y Emergencia",
+    "url": "https://fsancho.github.io/Inteligencia-Artificial/Temas/Sistemas_Complejos/index.html#fen%C3%B3menos_cr%C3%ADticos/la_pila_de_arena_criticidad_autoorganizada"
+   },
+   {
+    "tipo": "relacionado",
+    "libro": "NetLogo",
+    "nombre": "Transición de fase",
+    "capitulo": "Propuesta de proyectos",
+    "url": "https://fsancho.github.io/NetLogo-Una-herramienta-de-modelado/Temas/Proyectos/index.html#problemas_de_tr%C3%A1fico"
+   }
+  ],
+  "relojes_que_se_ponen_de_acuerdo.parametro_orden": [
+   {
+    "tipo": "mismo",
+    "libro": "Inteligencia Artificial en Julia",
+    "nombre": "Parámetro de orden",
+    "capitulo": "Sistemas Complejos y Emergencia",
+    "url": "https://fsancho.github.io/Inteligencia-Artificial/Temas/Sistemas_Complejos/index.html#bandadas"
+   }
+  ],
+  "relojes_que_se_ponen_de_acuerdo.sincronizacion": [
+   {
+    "tipo": "relacionado",
+    "libro": "Inteligencia Artificial en Julia",
+    "nombre": "Consenso por promedios",
+    "capitulo": "Comunicación entre Agentes",
+    "url": "https://fsancho.github.io/Inteligencia-Artificial/Temas/Comunicacion_entre_Agentes/index.html#coordinaci%C3%B3n_sin_negociaci%C3%B3n_el_consenso"
+   }
+  ],
+  "un_decimal_de_menos.exponente_lyapunov": [
+   {
+    "tipo": "relacionado",
+    "libro": "Inteligencia Artificial en Julia",
+    "nombre": "Saturación y gradiente que se desvanece",
+    "capitulo": "RN Feed-Forward",
+    "url": "https://fsancho.github.io/Inteligencia-Artificial/Temas/Redes_Feed_Forward/index.html#funcionamiento_b%C3%A1sico_y_representaci%C3%B3n_matricial/feed_forward"
+   }
+  ],
+  "un_decimal_de_menos.horizonte": [
+   {
+    "tipo": "relacionado",
+    "libro": "Algoritmos y complejidad",
+    "nombre": "Búsqueda binaria",
+    "capitulo": "Adivinar un número",
+    "url": "https://fsancho.github.io/Algoritmos-y-complejidad/Temas/Adivinar_un_Numero/index.html#la_teor%C3%ADa/la_b%C3%BAsqueda_binaria"
+   }
+  ],
+  "un_decimal_de_menos.redondeo_caos": [
+   {
+    "tipo": "relacionado",
+    "libro": "NetLogo",
+    "nombre": "Números pseudoaleatorios",
+    "capitulo": "Familiarizándonos con NetLogo",
+    "url": "https://fsancho.github.io/NetLogo-Una-herramienta-de-modelado/Temas/Familiarizandonos/index.html#centro_de_comandos/trabajando_con_n%C3%BAmeros_n%C3%BAmeros_aleatorios"
+   }
+  ],
+  "un_decimal_de_menos.regla_doblar": [
+   {
+    "tipo": "relacionado",
+    "libro": "Fractales y Procesos Iterados",
+    "nombre": "El ejemplo de $z^2$ y sus perturbaciones $z^2+c$",
+    "capitulo": "Introducción",
+    "url": "https://fsancho.github.io/Fractales-y-Procesos-Iterados/Temas/P4_Introduccion/index.html#motivaci%C3%B3n_el_ejemplo_de_z2_y_sus_perturbaciones"
+   }
+  ],
+  "un_decimal_de_menos.sensibilidad": [
+   {
+    "tipo": "relacionado",
+    "libro": "Fractales y Procesos Iterados",
+    "nombre": "Dinámica caótica sobre $\\mathcal J(f)$ (caos de Devaney)",
+    "capitulo": "Propiedades del conjunto de Julia",
+    "url": "https://fsancho.github.io/Fractales-y-Procesos-Iterados/Temas/P4_Propiedades_del_Conjunto_de_Julia/index.html#din%C3%A1mica_ca%C3%B3tica_sobre_mathcal_jf"
+   },
+   {
+    "tipo": "relacionado",
+    "libro": "Inteligencia Artificial en Julia",
+    "nombre": "Clases de Wolfram",
+    "capitulo": "Sistemas Complejos y Emergencia",
+    "url": "https://fsancho.github.io/Inteligencia-Artificial/Temas/Sistemas_Complejos/index.html#aut%C3%B3matas_celulares_elementales/las_cuatro_clases_de_wolfram"
+   },
+   {
+    "tipo": "relacionado",
+    "libro": "Probabilidad con simulación",
+    "nombre": "Números pseudoaleatorios",
+    "capitulo": "Fabricar azar",
+    "url": "https://fsancho.github.io/Probabilidad-con-simulacion/Temas/Fabricar_Azar/index.html#experimentar"
+   }
+  ],
+  "un_paso_demasiado_largo.metodo_euler": [
+   {
+    "tipo": "relacionado",
+    "libro": "Inteligencia Artificial en Julia",
+    "nombre": "Descenso del gradiente",
+    "capitulo": "Búsqueda por Optimización",
+    "url": "https://fsancho.github.io/Inteligencia-Artificial/Temas/Optimizacion/index.html#descenso_del_gradiente/algoritmo_b%C3%A1sico"
+   }
+  ],
+  "un_paso_demasiado_largo.paso_maximo": [
+   {
+    "tipo": "relacionado",
+    "libro": "Inteligencia Artificial en Julia",
+    "nombre": "Descenso del gradiente",
+    "capitulo": "Búsqueda por Optimización",
+    "url": "https://fsancho.github.io/Inteligencia-Artificial/Temas/Optimizacion/index.html#descenso_del_gradiente/algoritmo_b%C3%A1sico"
+   }
+  ],
+  "una_poblacion_que_salta.ciclo": [
+   {
+    "tipo": "mismo",
+    "libro": "Fractales y Procesos Iterados",
+    "nombre": "Puntos periódicos, ciclos y multiplicadores",
+    "capitulo": "Dinámica de polinomios: primeras definiciones",
+    "url": "https://fsancho.github.io/Fractales-y-Procesos-Iterados/Temas/P4_Dinamica_de_Polinomios_Primeras_Definiciones/index.html#%C3%B3rbitas_puntos_peri%C3%B3dicos_y_multiplicadores"
+   }
+  ],
+  "una_poblacion_que_salta.duplicacion": [
+   {
+    "tipo": "relacionado",
+    "libro": "Fractales y Procesos Iterados",
+    "nombre": "Disco de periodo 2",
+    "capitulo": "Polinomios cuadráticos: el conjunto de Mandelbrot",
+    "url": "https://fsancho.github.io/Fractales-y-Procesos-Iterados/Temas/P4_Polinomios_Cuadraticos_el_Conjunto_de_Mandelbrot/index.html#el_conjunto_de_mandelbrot"
+   }
+  ],
+  "una_poblacion_que_salta.logistica": [
+   {
+    "tipo": "relacionado",
+    "libro": "Fractales y Procesos Iterados",
+    "nombre": "Reducción a la familia $f_c(z)=z^2+c$",
+    "capitulo": "Polinomios cuadráticos: el conjunto de Mandelbrot",
+    "url": "https://fsancho.github.io/Fractales-y-Procesos-Iterados/Temas/P4_Polinomios_Cuadraticos_el_Conjunto_de_Mandelbrot/index.html#reducci%C3%B3n_la_familia_z2c"
+   }
+  ],
+  "una_poblacion_que_salta.ventana_periodica": [
+   {
+    "tipo": "relacionado",
+    "libro": "Fractales y Procesos Iterados",
+    "nombre": "Componentes hiperbólicas del conjunto de Mandelbrot",
+    "capitulo": "Polinomios cuadráticos: el conjunto de Mandelbrot",
+    "url": "https://fsancho.github.io/Fractales-y-Procesos-Iterados/Temas/P4_Polinomios_Cuadraticos_el_Conjunto_de_Mandelbrot/index.html#el_conjunto_de_mandelbrot"
+   }
+  ],
+  "zorros_y_conejos.cantidad_conservada": [
+   {
+    "tipo": "relacionado",
+    "libro": "Inteligencia Artificial en Julia",
+    "nombre": "Energía y atractores de Hopfield",
+    "capitulo": "Sistemas Complejos y Emergencia",
+    "url": "https://fsancho.github.io/Inteligencia-Artificial/Temas/Sistemas_Complejos/index.html#del_aut%C3%B3mata_la_red_neuronal/redes_de_hopfield_memorias_que_son_atractores"
+   }
+  ],
+  "zorros_y_conejos.equilibrios_plano": [
+   {
+    "tipo": "relacionado",
+    "libro": "Inteligencia Artificial en Julia",
+    "nombre": "Autovalores y autovectores",
+    "capitulo": "Fundamentos Matemáticos",
+    "url": "https://fsancho.github.io/Inteligencia-Artificial/Temas/Fundamentos_Matematicos/index.html#%C3%A1lgebra_lineal/autovalores_y_autovectores"
+   }
+  ],
+  "zorros_y_conejos.lotka_volterra": [
+   {
+    "tipo": "relacionado",
+    "libro": "NetLogo",
+    "nombre": "Dinámica de sistemas",
+    "capitulo": "Herramientas adicionales: NetLogo Web, BehaviorSpace y HubNet",
+    "url": "https://fsancho.github.io/NetLogo-Una-herramienta-de-modelado/Temas/Herramientas_Adicionales/index.html#otras_herramientas"
+   }
+  ]
+ }
 }
