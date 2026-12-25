@@ -1,0 +1,279 @@
+<meta charset="utf-8" lang="es"><script>libroLive = {folder: 'Julia/Librerias'};</script><script src="../../md/tema.js" markdeep="2"></script><plaintext>
+# Relojes que se ponen de acuerdo
+
+En febrero de 1665 Christiaan Huygens estaba enfermo en casa, mirando dos relojes de péndulo que colgaban de la misma viga. Se dio cuenta de que los péndulos iban a la vez, uno hacia cada lado, siempre. Los descolocaba, y en media hora volvían. Los separó a cada extremo de la habitación, y dejaron de hacerlo. Nadie los dirigía. Lo llamó «una especie de simpatía».
+
+## El problema
+
+!!!note: Sin que nadie mande
+   Muchos relojes, cada uno con su ritmo, un poco distinto del de los demás. Cada uno nota débilmente a los otros. **¿Cuánto tienen que notarse para acabar yendo juntos? ¿Pasa poco a poco, o de golpe?**
+
+## La idea
+
+:::pieza relojes
+
+Cada punto es un reloj, y da vueltas al círculo a su ritmo. Pulsa «En marcha» y sube $K$ muy despacio. Con $K$ pequeño no pasa **nada**. Cerca de $1$ se forma un grupo, y a partir de ahí crece. La flecha del centro mide el acuerdo: larga si van juntos, casi nada si están repartidos.
+
+!!!observacion: La idea
+   Cada reloj tira de los demás hacia donde está él. Si el tirón puede más que la diferencia de ritmos, se enganchan. Y cuantos más hay enganchados, más tiran entre todos. Un grupo pequeño no convence a nadie; uno lo bastante grande arrastra al resto.
+
+## Experimentar
+
+### Dos relojes
+
+De cada reloj solo guardamos en qué punto de su vuelta va, su **fase**: un ángulo. Sea $\varphi$ la ventaja que el primero le saca al segundo. Si no se notasen, crecería al ritmo de su diferencia de velocidades, $\Delta$. Si se notan, el adelantado se frena y el atrasado se acelera:
+
+$$\varphi' = \Delta - K \operatorname{sen} \varphi .$$
+
+!!!code: Pruébalo: dos relojes que se escuchan
+   La diferencia de ritmos es $\Delta = 1$. ¿Cuánta queda, de media, cuando se escuchan?
+
+   ~~~~ Julia live
+   include("Kuramoto.jl")
+   using Printf
+
+   for K in (0, 0.5, 0.9, 0.99, 1, 1.1, 2)
+       @printf("K = %.2f: diferencia de ritmo %.4f\n", K, deriva(1.0, K))
+   end
+   ~~~~
+
+Hasta $K = 1$ la diferencia baja, pero no se anula: se van adelantando, a trompicones. Desde $1$, cero.
+
+### Muchos relojes
+
+El modelo es de Yoshiki Kuramoto [@kuramoto1984]. Cada reloj $i$, con su ritmo $\omega_i$, nota a todos los demás:
+
+$$\theta_i' = \omega_i + \frac KN \sum_{j=1}^{N} \operatorname{sen}(\theta_j - \theta_i) .$$
+
+!!!code: Pruébalo: el acuerdo, según K
+   ~~~~ Julia live
+   ω = ritmos_repartidos(500)
+   Ks = 0:0.1:3
+   rs = [acuerdo_final(ω, K; antes = 300) for K in Ks]
+   plot(Ks, rs; marker = :circle, markersize = 3, label = "500 relojes",
+        xlabel = "K", ylabel = "acuerdo", legend = :topleft, ylims = (0, 1))
+   ~~~~
+
+Nada, nada, nada… y de pronto algo. ¿Por qué justo ahí? ¿Y qué curva es esa?
+
+## La teoría
+
+### Dos relojes: engancharse o no
+
+!!!teorema:#adler Cuándo se enganchan dos relojes
+   En $\varphi' = \Delta - K \operatorname{sen}\varphi$, con $K > 0$:
+
+   - si $|\Delta| < K$, la ventaja tiende, salvo vueltas enteras, a un valor fijo, $\operatorname{arcsen}\frac{\Delta}{K}$ (a no ser que empiece justo en el otro equilibrio, el que repele): van al mismo ritmo, uno un poco por delante;
+   - si $|\Delta| > K$, no se enganchan, y el primero le saca al segundo una vuelta entera cada
+   $$\frac{2\pi}{\sqrt{\Delta^2 - K^2}} .$$
+
+!!!demo: Demostración
+   Es una ecuación en una recta, así que solo hay que buscar los equilibrios: $\operatorname{sen}\varphi = \frac\Delta K$. Si $|\Delta| < K$ hay dos por vuelta. En uno el coseno es positivo, y la derivada, $-K\cos\varphi$, negativa: atrae. El otro repele.
+
+   Si $|\Delta| > K$ no hay ninguno: la velocidad no se anula nunca. El tiempo de una vuelta es
+   $$\int_0^{2\pi} \frac{d\varphi}{\Delta - K\operatorname{sen}\varphi} = \frac{2\pi}{\sqrt{\Delta^2 - K^2}} ,$$
+   una integral que se hace con el cambio $u = \operatorname{tg}\frac\varphi2$.
+
+Es la ecuación que escribió Robert Adler en 1946 para enganchar un oscilador de radio a una señal [@adler1946]. Cuando $K$ está justo por debajo de $\Delta$, la vuelta es larguísima: hay un sitio donde casi no se mueve, y luego un salto. Es el mismo **cuello de botella** de [Pescar un poco más](../Pescar_un_Poco_Mas/index.html), porque es la misma bifurcación: dos equilibrios que chocan y desaparecen.
+
+### Muchos: la media de todos
+
+!!!def:#acuerdo Acuerdo
+   El **parámetro de orden** de $N$ fases es el número $r$, entre $0$ y $1$, y el ángulo $\psi$ dados por
+   $$r\, e^{i\psi} = \frac1N \sum_{j=1}^{N} e^{i\theta_j} .$$
+
+Es la flecha de la pieza: la media de los puntos del círculo. Multiplicando por $e^{-i\theta_i}$ y tomando la parte imaginaria, la suma del modelo se convierte en $r \operatorname{sen}(\psi - \theta_i)$, y queda
+
+$$\theta_i' = \omega_i - K r \operatorname{sen}(\theta_i - \psi) .$$
+
+Cada reloj ya no ve a los otros: ve **la media**. Y es la ecuación de dos relojes, con $Kr$ en lugar de $K$. Con poco acuerdo, el tirón es débil.
+
+!!!teorema:#critico El acuerdo crítico de Kuramoto
+   Con muchísimos relojes, y ritmos repartidos con una densidad $g$ simétrica y con un solo pico en $0$, puede haber un acuerdo $r > 0$ que se mantenga si
+   $$K > K_c = \frac{2}{\pi g(0)} .$$
+
+!!!demo: Demostración (como la hizo Kuramoto)
+   Busca un estado en el que $r$ no cambie, con $\psi = 0$. Los relojes con $|\omega| \le Kr$ se enganchan, en $\omega = Kr\operatorname{sen}\theta$. Los demás dan vueltas, y como hay tantos con $\omega$ como con $-\omega$, lo que aportan a la media se cancela. Así que $r$ lo hacen solo los enganchados:
+   $$r = \int_{-\pi/2}^{\pi/2} \cos\theta \; g(Kr\operatorname{sen}\theta)\; Kr\cos\theta\; d\theta .$$
+   Una solución es $r = 0$. Si no, se divide por $r$:
+   $$1 = K \int_{-\pi/2}^{\pi/2} \cos^2\theta\; g(Kr\operatorname{sen}\theta)\, d\theta .$$
+   La parte derecha es mayor cuanto menor es $r$, porque $g$ tiene su pico en $0$. Con $r \to 0$ vale $K g(0) \frac\pi2$. Con $r = 1$ vale menos de $1$: con el cambio $\omega = K\operatorname{sen}\theta$ es la integral de $\cos\theta\, g(\omega)$, y la de $g$ sola no pasa de $1$. Así que, cuando lo primero pasa de $1$, hay un $r > 0$ en el que vale justo $1$.
+
+El acuerdo tiene que sostenerse a sí mismo: los enganchados producen el tirón que los tiene enganchados. Es un punto fijo, como todo en este libro.
+
+!!!warn: Lo que falta
+   Esto encuentra el estado. No demuestra que se llegue a él, ni que $r = 0$ deje de ser estable. Lo segundo tardó más de quince años en aclararse, y lo primero seguía abierto en 2000, cuando Steven Strogatz contó la historia [@strogatz2000].
+
+Para los ritmos de nuestro experimento, $g(\omega) = \frac{\gamma}{\pi(\omega^2 + \gamma^2)}$, la integral se puede hacer: $K_c = 2\gamma$ y
+
+$$r = \sqrt{1 - \frac{K_c}{K}} .$$
+
+Con $\gamma = 0.5$, el crítico es $1$.
+
+## Verificar
+
+### Lo que la teoría predice
+
+!!!code: Pruébalo: dos relojes, y quinientos
+   ~~~~ Julia live
+   println("dos relojes, Δ = 1")
+   for K in (0.5, 0.9, 0.99)
+       @printf("  K = %.2f: medido %.4f, √(1 − K²) = %.4f\n", K,
+               deriva(1.0, K), sqrt(1 - K^2))
+   end
+   println("quinientos relojes, K_c = 1")
+   for K in (0.5, 1.2, 1.5, 2, 3)
+       @printf("  K = %.1f: acuerdo %.3f, teoría %.3f\n", K,
+               acuerdo_final(ω, K), sqrt(max(0, 1 - 1 / K)))
+   end
+   ~~~~
+
+### Romper una hipótesis: que todos noten a todos
+
+Los mismos relojes, puestos en corro, cada uno atento solo a sus dos vecinos.
+
+!!!code: Pruébalo: en corro
+   ~~~~ Julia live
+   using Random
+   Random.seed!(1)
+   mezclados = shuffle(ω)          # que los parecidos no estén juntos
+   for K in (2, 4, 8, 16)
+       @printf("K = %2d: con todos %.2f, con los dos vecinos %.2f\n", K,
+               acuerdo_final(ω, K),
+               acuerdo_final(mezclados, K; modelo = en_corro))
+   end
+   ~~~~
+
+Con los vecinos no hay acuerdo ni tirando dieciséis veces más. Se forman grupos, pero cada grupo por su lado, y basta un reloj muy raro para cortar el corro. La demostración necesitaba que cada uno viera **la misma** media. Importa quién escucha a quién, no solo cuánto.
+
+### Romper otra: que tiren hacia el mismo lado
+
+Con $K$ negativo cada reloj se aparta de los demás. Dos relojes que se repelen acaban en puntos **opuestos** del círculo: van al mismo ritmo, uno para cada lado.
+
+!!!code: Pruébalo: al revés
+   ~~~~ Julia live
+   for K in (1, -1)
+       φ = llegar(diferencia(0.1, K), 0.5, 100)
+       @printf("K = %2d: la ventaja acaba en %.3f vueltas\n", K,
+               mod(φ / 2π, 1))
+   end
+   @printf("cien relojes con K = -2: acuerdo %.3f\n",
+           acuerdo_final(ritmos_repartidos(100), -2))
+   ~~~~
+
+¡Eso es lo que veía Huygens! Sus péndulos iban siempre en direcciones opuestas. La viga recibe de ambos empujones que se compensan, y la oposición es lo que menos la mueve. En 2015, Henrique Oliveira y Luís Melo midieron y modelaron otra vía, los golpes de sonido que viajan por la pared, y también sale la oposición [@oliveira2015].
+
+## Resultados
+
+| | Dos relojes | Muchísimos |
+|---|---|---|
+| Se enganchan si | $K > \lvert\Delta\rvert$ | $K > \dfrac{2}{\pi g(0)}$ |
+| Justo antes | vueltas cada vez más largas | nada que avise en la media |
+| Justo después | desfase de casi un cuarto de vuelta | acuerdo pequeño, que crece como una raíz |
+| Con $K < 0$ | en oposición | ningún acuerdo |
+
+## De vuelta a la viga
+
+Huygens tenía dos relojes muy buenos, con ritmos que se diferenciaban en segundos al día: $\Delta$ era minúsculo, y bastaba con el temblor de la viga. Al separarlos, $K$ se quedó por debajo. Y cuando son muchos hay un **umbral**, como la temperatura por debajo de la cual un trozo de hierro puede ser un imán. Antes de él, tirar más no sirve de nada. Después, sí.
+
+## Más allá de los relojes
+
+### Un puente
+
+El 10 de junio de 2000 se abrió en Londres el puente del Milenio, y se tuvo que cerrar a los dos días porque se bamboleaba de lado. Nadie marcaba el paso. Al moverse un poco el puente, quien camina separa los pies y ajusta el paso para no caerse, y eso empuja al puente en el momento justo. Con pocas personas no se nota. A partir de unas $160$, según las pruebas que se hicieron después, sí. Strogatz y otros lo explicaron en 2005 con un modelo como el de este capítulo [@strogatz2005]. Estudios posteriores discuten qué fue antes, si el paso sincronizado o el balanceo.
+
+### Luciérnagas y corazones
+
+Hay luciérnagas en el sudeste de Asia que se encienden a la vez, a miles, en los árboles de la orilla. Sus relojes no se notan todo el rato, sino solo en el instante del destello. Renato Mirollo y Strogatz demostraron en 1990 que con destellos, si todos tienen el mismo ritmo y se notan por igual, el acuerdo llega casi siempre, sea cual sea la fuerza [@mirollo1990]. Es también un modelo de las diez mil células que marcan el ritmo de tu corazón.
+
+## Qué ganamos
+
+!!!note: Lo que dio el experimento
+   Una curva que era cero hasta un sitio, y desde ahí subía.
+
+!!!note: Lo que dio la teoría
+   - **El valor crítico**, que depende solo de cuántos relojes hay con el ritmo central.
+   - **Una manera de pensar en muchos**: cada uno responde a la media, y la media la hacen entre todos.
+   - **Qué hace falta**: que se noten, y que noten a los mismos.
+
+Si de este capítulo recuerdas una sola cosa, que sea esta: **el orden puede salir sin que nadie lo ordene, en cuanto se pasa un umbral**.
+
+## Ejercicios
+
+!!!ejercicio:#ej-acuerdo Medir el acuerdo
+   El acuerdo $r$ de una lista de fases, en radianes.
+
+   ~~~~ Julia live ejercicio
+   function mide_acuerdo(fases)
+       return 0.0   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   mide_acuerdo([0.3, 0.3, 0.3]) ≈ 1
+   abs(mide_acuerdo([0, π])) < 1e-9
+   mide_acuerdo([0, π / 2]) ≈ sqrt(2) / 2
+   abs(mide_acuerdo([2π * k / 7 for k in 1:7])) < 1e-9
+   ~~~~
+
+   ~~~~ Julia solucion
+   function mide_acuerdo(fases)
+       n = length(fases)
+       return hypot(sum(cos, fases) / n, sum(sin, fases) / n)
+   end
+   ~~~~
+
+!!!ejercicio:#ej-vuelta Cuándo te adelantan
+   El tiempo que tarda un reloj en sacarle una vuelta entera a otro, con diferencia de ritmos `Δ > 0` y tirón `K ≥ 0`. Si se enganchan, `Inf`.
+
+   ~~~~ Julia live ejercicio
+   function tiempo_de_vuelta(Δ, K)
+       return Inf   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   tiempo_de_vuelta(1, 0) ≈ 2π
+   tiempo_de_vuelta(5, 3) ≈ π / 2
+   tiempo_de_vuelta(1, 2) == Inf
+   tiempo_de_vuelta(1, 1) == Inf
+   ~~~~
+
+   ~~~~ Julia solucion
+   function tiempo_de_vuelta(Δ, K)
+       return Δ <= K ? Inf : 2π / sqrt(Δ^2 - K^2)
+   end
+   ~~~~
+
+!!!ejercicio:#ej-critico El tirón crítico
+   Los ritmos se reparten por igual entre `-a` y `a`. ¿Cuál es el $K$ crítico de la fórmula? ¿Y si siguen una campana de Gauss de desviación `s`?
+
+   ~~~~ Julia live ejercicio
+   critico_uniforme(a) = 0.0   # tu código
+   critico_gauss(s) = 0.0      # tu código
+   ~~~~
+
+   ~~~~ Julia pruebas
+   critico_uniforme(1) ≈ 4 / π
+   critico_uniforme(0.5) ≈ 2 / π
+   critico_gauss(1) ≈ sqrt(8 / π)
+   critico_gauss(2) ≈ 2 * critico_gauss(1)
+   ~~~~
+
+   ~~~~ Julia solucion
+   critico_uniforme(a) = 2 / (π * (1 / (2a)))
+   critico_gauss(s) = 2 / (π * (1 / (s * sqrt(2π))))
+   ~~~~
+
+!!!ejercicio:#ej-integral-adler La integral de una vuelta
+   Haz la integral del [[#adler]] con $u = \operatorname{tg}\frac\varphi2$. Compara el resultado, cerca de $K = \Delta$, con el tiempo que se pasa en el cuello de botella $x' = \varepsilon + x^2$.
+
+!!!ejercicio:#ej-uniforme-golpe Un salto de verdad
+   Con ritmos repartidos por igual entre $-a$ y $a$, simula y dibuja el acuerdo según $K$. ¿Empieza creciendo poco a poco, como con la curva de Lorentz, o salta? ¿Qué parte de la demostración lo explica?
+
+!!!ejercicio:#ej-aplausos Aplausos
+   Tras un concierto los aplausos a veces se sincronizan, y luego dejan de estarlo, y otra vez. Al aplaudir a la vez se aplaude más **despacio**, y los ritmos lentos se parecen más entre sí. Usa $K_c$ para explicar por qué el público no consigue aplaudir a la vez y fuerte.
+
+## Referencias
+
+<div class="referencias" data-lecturas="acebron2005"></div>

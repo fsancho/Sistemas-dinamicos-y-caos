@@ -1,0 +1,326 @@
+<meta charset="utf-8" lang="es"><script>libroLive = {folder: 'Julia/Librerias'};</script><script src="../../md/tema.js" markdeep="2"></script><plaintext>
+# Escribirlo con dos letras
+
+Tira una moneda veinte veces y apunta lo que sale. Ahora coge la regla $4x(1 - x)$, que no tiene ningún azar. Hay un número tal que, si empiezas en él, su órbita está a la izquierda o a la derecha de un medio exactamente en el orden de tu moneda. Y lo hay para **cualquier** lista que salga. En este capítulo lo encontramos, y de paso decimos por fin qué es el caos.
+
+## El problema
+
+!!!note: Un punto para cada lista
+   Vas siguiendo una órbita de $4x(1 - x)$ y apuntas una letra en cada paso: **I** si el número está en la mitad izquierda y **D** si está en la derecha (el $0.5$ justo vale por cualquiera de las dos; el ordenador pone I). **¿Qué listas de letras pueden salir?**
+
+Puede que unas sí y otras no. Con $r = 3.2$, por ejemplo, la población acaba saltando entre $0.51$ y $0.80$, y la lista termina en D D D D…, sin remedio.
+
+## La idea
+
+:::pieza letras
+
+Escribe la lista que quieras. Las barras de arriba son los comienzos que sirven: con la primera letra queda una mitad, con la segunda más o menos un cuarto, y así. Nunca se quedan en nada.
+
+!!!observacion: La idea
+   Cada letra **parte** los comienzos posibles en dos trozos, y los dos tienen algo dentro. Una lista infinita de letras es un camino de trozos cada vez más pequeños, y al fondo hay un punto. Las letras son las **cifras** de ese punto.
+
+## Experimentar
+
+!!!code: Pruébalo: ida y vuelta
+   ~~~~ Julia live
+   include("Letras.jl")
+   using Printf, Random
+
+   f = logistica(4)
+   for letras in ("DDDDDDDDDD", "IIIIIIIIID", "DIDIDIDIDI", "DIDDIIDIIDDD")
+       x = comienzo(letras)
+       @printf("%-13s empezando en %.10f sale %s\n", letras, x,
+               palabra(f, x, length(letras)))
+   end
+   ~~~~
+
+!!!code: Pruébalo: ¿salen todas?
+   De una órbita larga sacamos todas las palabras de $n$ letras que aparecen.
+
+   ~~~~ Julia live
+   println(" n   posibles    r = 4   r = 3.9   r = 3.6   r = 3.83")
+   for n in (1, 2, 3, 5, 8, 10)
+       cuantas = [length(palabras_vistas(logistica(r), n))
+                  for r in (4, 3.9, 3.6, 3.83)]
+       @printf("%2d %10d %8d %9d %9d %10d\n", n, 2^n, cuantas...)
+   end
+   ~~~~
+
+Con $r = 4$ salen **todas** las palabras. Con $3.9$ hay palabras que esa órbita no escribe, como III. (Se puede escribir, pero solo empezando muy cerca del $0$: prueba con $0.01$.) ¿Cómo sabemos que con $4$ no falta ninguna, tampoco entre las de un millón de letras? ¿Y qué tiene de especial el $4$?
+
+## La teoría
+
+### Una regla más fácil
+
+La curva de $4x(1-x)$ sube de $0$ a $1$ y baja otra vez a $0$. Hay una regla que hace lo mismo con rectas: la **tienda**,
+
+$$T(x) = \begin{cases} 2x & \text{si } x \le \frac12, \\ 2 - 2x & \text{si } x > \frac12. \end{cases}$$
+
+Cada mitad se estira hasta ocupar todo el intervalo.
+
+!!!teorema:#palabras Cada palabra, un intervalo
+   Dada una palabra de $n$ letras, los puntos cuya órbita con la tienda empieza por ella forman un intervalo de longitud $\frac{1}{2^n}$. La regla repetida $n$ veces, $T^n$, lo estira en línea recta hasta cubrir todo $[0, 1]$.
+
+!!!demo: Demostración
+   Con una letra es la definición: cada mitad mide $\frac12$ y $T$ la estira hasta $[0, 1]$. (En la frontera, el punto $\frac12$, se puede poner cualquiera de las dos letras; por eso tomamos los intervalos con sus extremos.)
+
+   Supongamos que es verdad para $n - 1$ letras. Una palabra de $n$ letras es una primera letra y luego otra palabra, a la que le corresponde un intervalo $J$ de longitud $\frac{1}{2^{n-1}}$. Los puntos buscados son los de la mitad que dice la primera letra que caen en $J$ al aplicar $T$. Como $T$ es una recta de pendiente $\pm 2$ en esa mitad, y la lleva sobre todo $[0, 1]$, forman un intervalo la mitad de largo que $J$. Aplicar $T$ lo lleva a $J$, y aplicarla $n - 1$ veces más, a $[0, 1]$.
+
+Una lista **infinita** da una sucesión de intervalos cerrados, cada uno dentro del anterior, y con longitudes que tienden a cero. Tienen un punto en común, y uno solo. Luego **toda** lista de letras tiene su punto.
+
+### Traducir una regla en otra
+
+Falta pasar de la tienda a la logística. Se hace cambiando el nombre de los puntos.
+
+!!!def:#conjugadas Reglas conjugadas
+   Dos reglas $f$ y $g$ son **conjugadas** si hay un cambio de variable $h$, continuo y con inverso continuo, tal que
+   $$h(f(x)) = g(h(x)) \quad \text{para todo } x.$$
+
+Da lo mismo aplicar la regla $f$ y traducir después que traducir primero y aplicar $g$. Entonces $h(f^n(x)) = g^n(h(x))$: órbitas con órbitas, ciclos con ciclos. Las dos reglas son la misma dinámica escrita en dos idiomas.
+
+!!!teorema:#tienda-logistica La tienda y la logística
+   La tienda y la regla $L(x) = 4x(1-x)$ son conjugadas, con $h(x) = \operatorname{sen}^2\left(\frac{\pi x}{2}\right)$.
+
+!!!demo: Demostración
+   La función $h$ crece de $0$ a $1$ en $[0, 1]$, así que tiene inversa. Y
+   $$L(h(x)) = 4 \operatorname{sen}^2\left(\tfrac{\pi x}{2}\right) \cos^2\left(\tfrac{\pi x}{2}\right) = \operatorname{sen}^2(\pi x) .$$
+
+   Por el otro lado, si $x \le \frac12$, $h(T(x)) = \operatorname{sen}^2(\pi x)$. Y si $x > \frac12$, $h(T(x)) = \operatorname{sen}^2(\pi - \pi x)$, que es lo mismo.
+
+Como $h\left(\frac12\right) = \frac12$, las mitades se traducen en mitades, y las letras no cambian. Todas las listas salen también con la logística. Y se explica una coincidencia de [Un decimal de menos](../Un_Decimal_de_Menos/index.html): su exponente es $\ln 2$ para casi todos los comienzos, porque el de la tienda, que tiene pendiente $2$ en todas partes, lo es. (Hace falta que $h$ tenga derivada: lo que añade al traducir se cancela de un paso al siguiente. Donde $h'$ se anula puede fallar: en el punto fijo $0$, el de la logística es $\ln 4$.)
+
+### Qué es el caos
+
+Hay varias definiciones. Esta es la de Robert Devaney, y pide tres cosas.
+
+!!!def:#caos Caos
+   Una regla $f$ es **caótica** en un conjunto si
+
+   1. sus puntos periódicos son **densos**: tan cerca como se quiera de cualquier punto hay uno;
+   2. es **transitiva**: dados dos trozos abiertos, por pequeños que sean, alguna órbita va del primero al segundo;
+   3. es **sensible** a las condiciones iniciales.
+
+Orden escondido en todas partes, mezcla y pérdida de la memoria. Las tres a la vez.
+
+!!!teorema:#tienda-caos La tienda es caótica, y la logística con $r = 4$ también
+
+!!!demo: Demostración
+   Sea $U$ un trozo cualquiera de $[0, 1]$. Dentro de él cabe el intervalo $J$ de alguna palabra larga, porque los de $n$ letras miden $\frac{1}{2^n}$ y llenan todo. Por el [[#palabras]], $T^n$ lleva $J$ sobre $[0, 1]$. De ahí sale todo:
+
+   - $J$ se tapa a sí mismo, así que contiene un punto con $T^n(x) = x$, como vimos en [Si hay un ciclo de tres](../Si_Hay_un_Ciclo_de_Tres/index.html). Es un punto periódico dentro de $U$.
+   - Dado otro trozo $V$, algún punto de $J$ cae en $V$ tras $n$ pasos.
+   - Dado $x$ en $U$, hay puntos de $J$ que tras $n$ pasos están en $0$ y otros que están en $1$. Alguno de los dos queda a $\frac12$ o más de $T^n(x)$.
+
+   Para la logística, se traduce con $h$. Los puntos periódicos van a puntos periódicos, y los trozos, a trozos. En cuanto a la sensibilidad, los intervalos de las palabras se traducen en intervalos que también se hacen tan pequeños como se quiera y que $L^n$ lleva sobre todo $[0,1]$, y vale el mismo argumento.
+
+Hay una sorpresa en la definición: la tercera condición **sobra**. Para una regla continua en un conjunto infinito, las dos primeras obligan a la tercera [@banks1992]. La dejamos porque es la que todo el mundo recuerda.
+
+## Verificar
+
+### Lo que los teoremas predicen
+
+Para la tienda, $T^n$ sube y baja $2^n$ veces entre $0$ y $1$. Corta la diagonal en $2^n$ puntos. Tiene que pasar lo mismo con la logística.
+
+!!!code: Pruébalo: contar puntos que vuelven
+   ~~~~ Julia live
+   include("Periodos.jl")
+   for n in 1:8
+       # (el punto fijo 0 está en el borde: se cuenta aparte)
+       cuantos = 1 + length(vuelven(f, n, 1e-9, 1.0; trozos = 400_000))
+       @printf("n = %2d: vuelven %5d puntos, y 2^n = %d\n", n, cuantos, 2^n)
+   end
+   ~~~~
+
+!!!code: Pruébalo: ¿se nota que no es una moneda?
+   En una órbita de doscientos mil pasos, cuántas veces sale cada palabra de tres letras.
+
+   ~~~~ Julia live
+   Random.seed!(3)
+   vistas = palabras_vistas(f, 3)
+   sorteo = join(rand(['I', 'D'], 200_000))
+   println("palabra   la regla   una moneda")
+   for p in sort(collect(keys(vistas)))
+       moneda = count(p, sorteo; overlap = true)
+       @printf("  %s %10.4f %11.4f\n", p, vistas[p] / 200_000,
+               moneda / 200_000)
+   end
+   ~~~~
+
+Todas rondan $\frac18 = 0.125$. Mirando solo las letras, **nada** distingue a esta regla de una moneda. No es que se parezca: si el comienzo se elige al azar (con el reparto adecuado, que veremos en el capítulo siguiente), las letras son exactamente tiradas de una moneda.
+
+### Romper una hipótesis: que cada mitad se estire del todo
+
+Con $r = 3.9$, la cima llega solo hasta $\frac{3.9}{4} = 0.975$. Ninguna de las dos mitades se estira ya hasta cubrir todo, y en la demostración del [[#palabras]] falla «la lleva sobre todo $[0, 1]$». Aparecen palabras que, pasados los primeros pasos, no vuelven a salir. III pide estar muy cerca del $0$, y a menos de $0.095$ no se llega nunca: solo se puede empezar allí. Por eso DDIII no sale desde **ningún** comienzo.
+
+!!!code: Pruébalo: las palabras prohibidas
+   ~~~~ Julia live
+   function prohibidas(r, n)
+       vistas = keys(palabras_vistas(logistica(r), n))
+       todas = [lpad(string(k; base = 2), n, '0') for k in 0:2^n-1]
+       todas = replace.(todas, '0' => 'I', '1' => 'D')
+       return setdiff(todas, vistas)
+   end
+   for r in (3.95, 3.9, 3.83)
+       n = findfirst(n -> !isempty(prohibidas(r, n)), 1:10)
+       println("r = $r: la más corta que falta tiene $n letras: ",
+               join(first(prohibidas(r, n), 4), ", "))
+   end
+   ~~~~
+
+La gramática de cada regla, qué palabras admite y cuáles no, lo dice todo de ella. El número de palabras crece como $e^{hn}$, y ese $h$ es la **entropía topológica** del capítulo anterior. Vale $\ln 2$ con $r = 4$ y menos con $r$ menor.
+
+### Romper otra: por encima de cuatro
+
+Con $r > 4$ la cima se sale del intervalo. Casi todos los puntos acaban escapando. ¿Y los que no escapan nunca?
+
+!!!code: Pruébalo: los que se quedan
+   ~~~~ Julia live
+   Random.seed!(1)
+   dentro(x) = 0 <= x <= 1
+   for r in (4.0, 4.1, 4.5, 5.0)
+       regla(x) = dentro(x) ? r * x * (1 - x) : x    # fuera, se queda
+       quedan(n) = count(_ -> dentro(iterar(regla, rand(), n)),
+                         1:100_000) / 1000
+       @printf("r = %.1f: tras 5 pasos queda %5.1f %%; tras 20, %5.2f %%\n",
+               r, quedan(5), quedan(20))
+   end
+   ~~~~
+
+Queda un **polvo** de puntos, sin ningún intervalo dentro y de tamaño cero. Y en él siguen saliendo todas las palabras, una por punto: cada mitad todavía **tapa** al intervalo entero, y de sobra. Para que cada palabra tenga algún punto no hace falta más. Que tenga **uno solo** pide que los trozos encojan hasta nada: se ve enseguida si $r > 2 + \sqrt5$, porque la pendiente pasa de $1$ en todos los que quedan, y también es verdad, aunque cuesta más, para cualquier $r > 4$. Es un conjunto de Cantor, uno de los primeros fractales, y sobre él la regla es caótica aunque nadie pueda verlo.
+
+## Resultados
+
+| | Tienda | Logística, $r = 4$ | Letras |
+|---|---|---|---|
+| Un estado | $x$ en $[0, 1]$ | $\operatorname{sen}^2\frac{\pi x}{2}$ | una lista infinita |
+| Un paso | $T(x)$ | $4x(1-x)$ | borrar la primera letra |
+| Vuelven tras $n$ pasos | $2^n$ puntos | $2^n$ | listas que se repiten |
+| Estar cerca | $\lvert x - y \rvert$ pequeño | igual | empezar igual |
+
+## De vuelta a la moneda
+
+Pueden salir **todas** las listas. La tuya de veinte tiradas, la obra completa de Cervantes en código Morse, y cualquier otra. Para cada una hay un comienzo, y la regla no tiene que hacer nada más que ir borrando letras.
+
+La última columna de la tabla es la que explica el caos. En el mundo de las letras la regla es ridícula: tachar la primera y leer la siguiente. Todo lo que ocurrirá está escrito en el comienzo, desde siempre. Lo que parece creatividad de la regla es **información** que ya estaba en las cifras del número.
+
+## Más allá de las dos letras
+
+### Un comienzo que lo visita todo
+
+Escribe todas las palabras de una letra, luego todas las de dos, las de tres, y así sin parar: I D II ID DI DD III… El punto que corresponde a esa lista pasa por **todos** los trozos de $[0, 1]$, por pequeños que sean. Tiene una órbita **densa**. Y a su lado, tan cerca como quieras, hay puntos que repiten la misma palabra eternamente.
+
+### Azar fabricado
+
+En los años cuarenta, Stanisław Ulam y John von Neumann propusieron usar $4x(1-x)$ para fabricar números al azar en los primeros ordenadores. Hoy se hacen con otras reglas, igual de deterministas. Cuando un programa pide un número «al azar», casi siempre está leyendo la órbita de un sistema dinámico. Por eso, con la misma **semilla**, sale lo mismo.
+
+## Qué ganamos
+
+!!!note: Lo que dio el experimento
+   Que las palabras salen todas, y con las frecuencias de una moneda. Y que con $3.9$ hay algunas que una órbita larga no escribe.
+
+!!!note: Lo que dio la teoría
+   - **Una traducción** que convierte una curva en rectas, y las rectas en letras.
+   - **Una definición** de caos, y una demostración de que esta regla la cumple.
+   - **Dónde estaba la información.** En el comienzo.
+
+Si de este capítulo recuerdas una sola cosa, que sea esta: **el caos es leer, una a una, las cifras del punto de partida**.
+
+## Ejercicios
+
+!!!ejercicio:#ej-leer Leer una órbita
+   Escribe las `n` primeras letras de la órbita de `x` con la regla `f`: `I` si el número es $0.5$ o menos, y `D` si es mayor. La primera letra es la del propio `x`.
+
+   ~~~~ Julia live ejercicio
+   function leer(f, x, n)
+       return ""   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   leer(x -> 4x * (1 - x), 0.75, 4) == "DDDD"
+   leer(x -> 4x * (1 - x), 0.1, 6) == "IIDIDD"
+   leer(x -> 4x * (1 - x), 0.5, 3) == "IDI"
+   leer(x -> 3.5x * (1 - x), 0.3828196830173242, 8) == "IDDDIDDD"
+   ~~~~
+
+   ~~~~ Julia solucion
+   function leer(f, x, n)
+       letras = ""
+       for _ in 1:n
+           letras *= x <= 0.5 ? "I" : "D"
+           x = f(x)
+       end
+       return letras
+   end
+   ~~~~
+
+!!!ejercicio:#ej-encontrar Encontrar el comienzo
+   Devuelve un número de $[0, 1]$ desde el que la **tienda** escribe la palabra dada. (Pista: empieza por la última letra. De los dos puntos que van a parar a $y$, uno es $y/2$. ¿Cuál es el otro?)
+
+   ~~~~ Julia live ejercicio
+   function encontrar(letras)
+       return 0.5   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   abs(encontrar("I") - 1/4) <= 1/4
+   abs(encontrar("IIII") - 1/32) <= 1/32
+   abs(encontrar("DID") - 13/16) <= 1/16
+   abs(encontrar("DDDDDDDDDDDDDDDDDDDD") - 2/3) < 0.00001
+   abs(encontrar("DIDIDIDIDIDIDIDIDIDI") - 4/5) < 0.00001
+   ~~~~
+
+   ~~~~ Julia solucion
+   function encontrar(letras)
+       y = 0.4
+       for letra in reverse(letras)
+           y = letra == 'I' ? y / 2 : 1 - y / 2
+       end
+       return y
+   end
+   ~~~~
+
+!!!ejercicio:#ej-cuantas Cuántas palabras
+   Cuenta cuántas palabras distintas de `n` letras hay en los cien mil primeros pasos de la órbita de $0.37$ con la logística, tras dejar pasar mil.
+
+   ~~~~ Julia live ejercicio
+   function distintas(r, n)
+       return 0   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   distintas(4, 5) == 32
+   distintas(3.2, 6) == 1
+   distintas(3.5, 4) == 4
+   distintas(3.83, 7) == 3
+   ~~~~
+
+   ~~~~ Julia solucion
+   function distintas(r, n)
+       x = 0.37
+       for _ in 1:1000
+           x = r * x * (1 - x)
+       end
+       letras = Char[]
+       for _ in 1:100_000
+           push!(letras, x <= 0.5 ? 'I' : 'D')
+           x = r * x * (1 - x)
+       end
+       return length(Set(letras[k:k+n-1] for k in 1:length(letras)-n+1))
+   end
+   ~~~~
+
+!!!ejercicio:#ej-otra-conj Traducir otra pareja
+   Demuestra que la regla de doblar, $D(x) = 2x \bmod 1$, y la tienda cumplen $T(D(x)) = T(T(x))$. ¿Qué hace la regla de doblar con las letras? (Cuidado: $T$ no tiene inversa, así que esto no es una conjugación, pero sirve para mucho.)
+
+!!!ejercicio:#ej-periodo-n Ciclos de cada longitud
+   Con $2^n$ puntos que vuelven tras $n$ pasos, ¿cuántos ciclos de longitud $5$ tiene la logística con $r = 4$? ¿Y de longitud $6$?
+
+!!!ejercicio:#ej-invariante Lo que no cambia
+   Explica por qué dos reglas conjugadas tienen el mismo número de ciclos de cada longitud. Y si $h$ tiene derivada y no se anula en un ciclo, por qué el multiplicador también es el mismo.
+
+## Referencias
+
+<div class="referencias" data-lecturas="devaney2018,strogatz2018"></div>

@@ -1,0 +1,321 @@
+<meta charset="utf-8" lang="es"><script>libroLive = {folder: 'Julia/Librerias'};</script><script src="../../md/tema.js" markdeep="2"></script><plaintext>
+# La tecla del coseno
+
+Coge una calculadora, ponla en radianes, escribe un número cualquiera y pulsa la tecla del coseno. Otra vez. Otra. Al cabo de un rato la pantalla deja de cambiar, y pone siempre lo mismo: $0.739085$. En este capítulo vemos por qué, y qué reglas hacen lo mismo que el coseno.
+
+## El problema
+
+!!!note: Siempre el mismo número
+   Escribes un número y pulsas la tecla del coseno una y otra vez. **¿Por qué se acaba siempre en $0.739085…$, empieces donde empieces?**
+
+Compruébalo antes de seguir. Con el teléfono vale, girado para que salgan las teclas científicas. Prueba con $1$, con $20$ y con un millón.
+
+!!!code: Pruébalo: cuatro comienzos
+   ~~~~ Julia live
+   include("Iterar.jl")
+   using Printf
+
+   println("pasos ", join(lpad.(("1", "20", "-3", "un millón"), 15)))
+   for n in (0, 1, 2, 5, 10, 20, 50)
+       finales = [iterar(cos, x0, n) for x0 in (1.0, 20.0, -3.0, 1e6)]
+       println(lpad(n, 5), " ", join((@sprintf("%15.6f", x) for x in finales)))
+   end
+   ~~~~
+
+A los veinte pasos, los cuatro se diferencian en menos de una milésima. A los cincuenta no hay manera de saber de dónde venía cada uno.
+
+## La idea
+
+Repetir una regla se puede **dibujar**. Pon en horizontal el número que tienes y en vertical el que sale al aplicar la regla. Subes (o bajas) hasta la curva: ese es el número nuevo. Para que pase a ser el número de partida, te mueves en horizontal hasta la diagonal. Y vuelta a empezar.
+
+:::pieza telarana
+
+Pulsa en la figura para cambiar el comienzo. Con el coseno, la escalera se enrosca hacia el cruce de la curva con la diagonal. Con $1 + 1/x$ también se enrosca, hacia otro número. Con $x^2$ hay dos cruces, y uno de ellos **echa** a los números de su lado. Con $x^2 - 1$ no se para nunca, y salta entre dos. Con la última no se sabe muy bien qué pasa. De esa hablaremos más adelante.
+
+!!!observacion: La idea
+   Los únicos números en los que uno se puede quedar quieto son los cruces con la diagonal. Y que un cruce atraiga o eche depende de lo **inclinada** que esté la curva al pasar por él.
+
+## Experimentar
+
+Si la curva decide, tiene que notarse en las cuentas. Miremos lo lejos que se está del número final en cada paso.
+
+!!!code: Pruébalo: lo que falta para llegar
+   ~~~~ Julia live
+   p = iterar(cos, 1.0, 200)
+   xs = orbita(cos, 0.1, 12)
+   println("p = ", p)
+   println(" paso     falta     falta / lo que faltaba")
+   for n in 2:13
+       @printf("%5d %10.6f %14.4f\n", n - 1, xs[n] - p,
+               (xs[n] - p) / (xs[n-1] - p))
+   end
+   ~~~~
+
+El signo cambia cada vez: se pasa de largo, primero por un lado y luego por el otro. Y el cociente se va parando cerca de $-0.674$. Cada pulsación deja el error en dos tercios de lo que era.
+
+¿De dónde sale ese $0.674$? ¿Y qué pasa con otras reglas?
+
+!!!code: Pruébalo: otras reglas
+   ~~~~ Julia live
+   reglas = ["√x" => sqrt, "x²" => (x -> x^2), "1 + 1/x" => (x -> 1 + 1/x),
+             "x² - 1" => (x -> x^2 - 1), "2x" => (x -> 2x)]
+   for (nombre, f) in reglas
+       finales = [iterar(f, x0, 60) for x0 in (0.3, 0.99, 1.01)]
+       println(rpad(nombre, 9), join((@sprintf("%12.5g", x) for x in finales)))
+   end
+   ~~~~
+
+La raíz cuadrada lleva a $1$ desde cualquier número positivo. El cuadrado lleva a $0$ o a infinito, y también deja quieto al $1$, pero basta apartarse una centésima para no volver. Dos reglas, el mismo punto quieto, y se portan al revés.
+
+## La teoría
+
+Un **sistema dinámico** es un conjunto de estados posibles y una regla $f$ que dice cuál es el estado siguiente. En este capítulo los estados son números.
+
+!!!def:#orbita Órbita y punto fijo
+   La **órbita** de $x_0$ es la lista $x_0,\; x_1 = f(x_0),\; x_2 = f(x_1), \dots$ Se escribe $x_n = f^n(x_0)$, donde $f^n$ quiere decir aplicar $f$ $n$ veces, no elevarla a $n$.
+
+   Un **punto fijo** es un estado $p$ con $f(p) = p$.
+
+En el dibujo, los puntos fijos son los cruces con la diagonal. A veces se puede asegurar que hay alguno sin calcularlo.
+
+!!!teorema:#existe Hay un punto fijo
+   Si $f$ es continua y lleva el intervalo $[a, b]$ dentro de sí mismo, tiene algún punto fijo en él.
+
+!!!demo: Demostración
+   La función $g(x) = f(x) - x$ es continua. En $a$ no es negativa, porque $f(a) \ge a$, y en $b$ no es positiva, porque $f(b) \le b$. En algún lugar vale cero.
+
+El coseno lleva $[0, 1]$ dentro de $[0, 1]$, así que tiene un punto fijo ahí. Pero eso no dice que **atraiga**. El cuadrado también lleva $[0, 1]$ en $[0, 1]$, y su punto fijo $1$ no atrae.
+
+### Lo que decide la pendiente
+
+Muy cerca de $p$, la curva se confunde con su tangente. Así que aplicar la regla es, más o menos, multiplicar por $f'(p)$ la distancia a $p$. Multiplicar muchas veces por un número menor que $1$ lleva a cero. Multiplicar por uno mayor, aleja.
+
+!!!teorema:#atrae Puntos fijos que atraen y que repelen
+   Sea $f$ derivable, con derivada continua, y $p$ un punto fijo.
+
+   - Si $|f'(p)| < 1$, hay un intervalo alrededor de $p$ en el que **todas** las órbitas tienden a $p$. Se dice que $p$ es **atractor**.
+   - Si $|f'(p)| > 1$, hay un intervalo alrededor de $p$ del que se salen **todas** las órbitas que empiezan en él, salvo la del propio $p$. Se dice que es **repulsor**.
+
+!!!demo: Demostración
+   Sea $|f'(p)| < 1$, y sea $k$ un número entre $|f'(p)|$ y $1$. Como la derivada es continua, hay un intervalo $I$, centrado en $p$, en el que $|f'| \le k$. Por el teorema del valor medio, si $x$ está en $I$,
+
+   $$|f(x) - p| = |f(x) - f(p)| = |f'(c)|\,|x - p| \le k\,|x - p|$$
+
+   para algún $c$ entre $x$ y $p$. El punto siguiente está más cerca de $p$, y por tanto sigue en $I$. Repitiendo, $|x_n - p| \le k^n |x_0 - p|$, que tiende a cero.
+
+   Si $|f'(p)| > 1$, se elige $k$ entre $1$ y $|f'(p)|$, y un intervalo en el que $|f'| \ge k$. La misma cuenta da $|x_n - p| \ge k^n |x_0 - p|$ **mientras la órbita siga dentro**. Como el lado derecho crece sin parar, no puede seguir dentro siempre.
+
+El cociente misterioso era $f'(p)$. Para el coseno, $f'(p) = -\operatorname{sen}(0.739085) = -0.67361$. El signo menos es el salto de un lado a otro.
+
+### Desde cualquier sitio
+
+El teorema habla de un intervalo alrededor de $p$, quizá muy pequeño. Lo que hemos visto es más: con el coseno se llega **desde cualquier número**. Hace falta que la pendiente sea pequeña en toda la zona.
+
+!!!teorema:#global Un solo final
+   Si $f$ lleva un intervalo cerrado $I$ dentro de sí mismo, y en todo él $|f'(x)| \le k$ con $k < 1$, entonces hay **un único** punto fijo $p$ en $I$, y todas las órbitas que empiezan en $I$ cumplen
+   $$|x_n - p| \le k^n\, |x_0 - p| .$$
+
+!!!demo: Demostración
+   Si $I = [a, b]$, hay un punto fijo $p$ por el [[#existe]]. (Si $I$ no está acotado también lo hay: se ve en los ejercicios.) La cuenta de antes vale ahora para cualquier $x$ de $I$, porque la cota de la derivada vale en todo $I$: cada paso multiplica la distancia a $p$ por $k$ como mucho. Y no puede haber otro punto fijo $q$: tendría que acercarse a $p$, y no se mueve.
+
+Para el coseno no se puede tomar $I$ como toda la recta: en $\pi/2$ la pendiente vale $-1$. Pero bastan dos pulsaciones para entrar en una zona buena. Tras la primera, el número está entre $-1$ y $1$. Tras la segunda, entre $\cos 1 = 0.540$ y $1$. De ese intervalo ya no se sale, porque los cosenos de números entre $0$ y $1$ están entre $\cos 1$ y $1$. Y en él $|f'(x)| = \operatorname{sen} x \le \operatorname{sen} 1 < 0.842$. Se acaba en el mismo sitio **empieces donde empieces**.
+
+## Verificar
+
+### Lo que el teorema predice
+
+Si cada paso multiplica el error por $|f'(p)|$, para ganar una cifra decimal hacen falta $\dfrac{1}{-\log_{10} |f'(p)|}$ pasos.
+
+!!!code: Pruébalo: pasos por cada cifra
+   ~~~~ Julia live
+   reglas = ["cos x" => (cos, p), "√x" => (sqrt, 1.0),
+             "1 + 1/x" => (x -> 1 + 1/x, (1 + sqrt(5)) / 2),
+             "2.9x(1-x)" => (x -> 2.9x * (1 - x), 1 - 1/2.9)]
+   pasos_hasta(f, x, q, tol) =
+       findfirst(y -> abs(y - q) < tol, orbita(f, x, 2000)) - 1
+   println("regla         f'(p)    teoría   medido")
+   for (nombre, (f, q)) in reglas
+       m = derivada(f, q)
+       medido = (pasos_hasta(f, 0.6, q, 1e-11) -
+                 pasos_hasta(f, 0.6, q, 1e-3)) / 8
+       @printf("%-10s %8.4f %8.2f %8.2f\n", nombre, m,
+               -1 / log10(abs(m)), medido)
+   end
+   ~~~~
+
+La última está a punto de dejar de atraer, y tarda casi veintidós pasos en dar una cifra. Cuanto más cerca de $1$ está la pendiente, más despacio se llega.
+
+### Romper una hipótesis: la pendiente vale justo uno
+
+El teorema no dice nada si $|f'(p)| = 1$. No es un descuido: puede pasar cualquier cosa. El seno tiene pendiente $1$ en su punto fijo, el $0$.
+
+!!!code: Pruébalo: la tecla del seno
+   ~~~~ Julia live
+   for n in (10, 100, 10_000, 1_000_000)
+       x = iterar(sin, 1.0, n)
+       @printf("%8d pasos: %.6f      √(3/n) = %.6f\n", n, x, sqrt(3 / n))
+   end
+   ~~~~
+
+Atrae, pero con una pereza enorme: tras un **millón** de pulsaciones aún faltan casi dos milésimas. Lo que falla de la demostración es la elección de $k$: no hay ningún número entre $|f'(p)|$ y $1$. Sin $k$ no hay un porcentaje fijo que se gane en cada paso. Y con $x + x^3$, que también tiene pendiente $1$ en el $0$, las órbitas se alejan.
+
+### Romper otra: siempre menor que uno, pero sin margen
+
+Podría parecer que en el [[#global]] basta con pedir $|f'(x)| < 1$ en todas partes, sin hablar de $k$. No basta.
+
+!!!code: Pruébalo: acercarse sin tener adónde
+   La regla $\sqrt{x^2 + 1}$ tiene pendiente menor que $1$ en todos los números. Empecemos en dos sitios distintos.
+
+   ~~~~ Julia live
+   f(x) = sqrt(x^2 + 1)
+   for n in (0, 10, 1000, 100_000)
+       a, b = iterar(f, 0.0, n), iterar(f, 5.0, n)
+       @printf("%7d pasos: %9.3f y %9.3f, a distancia %.4f\n", n, a, b, b - a)
+   end
+   ~~~~
+
+Las dos órbitas se acercan entre sí, y las dos se van a infinito. No hay punto fijo: $\sqrt{x^2 + 1}$ nunca es igual a $x$. La pendiente se acerca a $1$ al alejarse, y ningún $k$ sirve para todos.
+
+## Resultados
+
+| En el punto fijo $p$ | Qué hace | Error tras $n$ pasos |
+|---|---|:---:|
+| $f'(p) = 0$ | atrae muchísimo | se eleva al cuadrado cada vez |
+| $0 < \lvert f'(p)\rvert < 1$ | atrae | $\approx \lvert f'(p)\rvert^{\,n}$ |
+| … con $f'(p) < 0$ | … saltando de un lado a otro | |
+| $\lvert f'(p)\rvert = 1$ | depende de cada caso | |
+| $\lvert f'(p)\rvert > 1$ | echa | |
+
+Para el coseno: $p = 0.739085$, $f'(p) = -0.674$, y casi seis pasos por cada cifra.
+
+## De vuelta a la calculadora
+
+La pantalla se para porque la curva del coseno cruza la diagonal en un solo lugar, y lo cruza con poca pendiente. Tras dos pulsaciones estás en una zona donde cada paso reduce la distancia a $p$, sin excepción. Con las diez cifras de una calculadora, unas sesenta pulsaciones dejan la pantalla quieta.
+
+No hemos contestado a dos cosas que la figura enseñaba. Hay reglas que acaban **saltando** entre dos números, como $x^2 - 1$, y de eso trata [Una población que salta](../Una_Poblacion_que_Salta/index.html). Y hay una que no parece acabar en nada. Para esa necesitamos toda la segunda parte del libro.
+
+## Más allá de la tecla
+
+### Fabricar una regla que atraiga mucho
+
+Si la pendiente en $p$ es **cero**, el error no se multiplica por un número: se eleva al cuadrado. Con tres cifras buenas se pasa a seis, y luego a doce. Hay una manera de fabricar una regla así para resolver una ecuación $g(x) = 0$, el **método de Newton**: $f(x) = x - \dfrac{g(x)}{g'(x)}$. Su pendiente es $f'(x) = \dfrac{g(x)\,g''(x)}{g'(x)^2}$, que vale cero donde $g$ vale cero, siempre que allí $g' \neq 0$. Eso sí, hay que empezar cerca.
+
+!!!code: Pruébalo: la raíz de dos en cinco pasos
+   Con $g(x) = x^2 - 2$, la regla queda $f(x) = \dfrac{x + 2/x}{2}$: la media de $x$ y $2/x$. En Mesopotamia ya se conocía $\sqrt 2$ con una precisión de seis cifras hace casi cuatro mil años, y se cree que con un método parecido a este.
+
+   ~~~~ Julia live
+   xs = orbita(x -> (x + 2 / x) / 2, big"1.0", 6)
+   for (n, x) in enumerate(xs)
+       @printf("paso %d: faltan %.1e\n", n - 1, abs(x - sqrt(big"2.0")))
+   end
+   ~~~~
+
+### Estados que no son números
+
+Nada de lo que hemos hecho necesita que los estados sean números. Hace falta poder medir **distancias**, que la regla las reduzca siempre al menos en un mismo factor $k < 1$, y que en el conjunto de estados no falten puntos: que lo que se acerca cada vez más a algo tenga adónde llegar (se dice que es **completo**). El mismo teorema, con puntos del plano, con imágenes o con funciones en vez de números, se llama teorema de la contracción o de Banach. Con él se demuestra que existen los fractales, y también que las ecuaciones diferenciales tienen solución, como veremos en [Un paso demasiado largo](../Un_Paso_Demasiado_Largo/index.html).
+
+## Qué ganamos
+
+!!!note: Lo que dio el experimento
+   Un número, $0.674$, que aparecía sin que nadie lo hubiera llamado. Y dos reglas con el mismo punto quieto que hacían lo contrario.
+
+!!!note: Lo que dio la teoría
+   - **El significado de ese número.** Es la pendiente, y dice si se llega y cuánto se tarda.
+   - **La palabra «siempre».** Ningún número de pruebas la habría dado.
+   - **Los avisos.** Con pendiente $1$, o con pendientes que se acercan a $1$, no se puede prometer nada.
+
+Si de este capítulo recuerdas una sola cosa, que sea esta: **cerca de un punto fijo, repetir la regla es multiplicar por su pendiente**.
+
+## Ejercicios
+
+!!!ejercicio:#ej-pasos Cuántas pulsaciones
+   Escribe una función que diga cuántas veces hay que aplicar `f`, empezando en `x`, para estar a menos de `tol` de `p`. Si ya se está, cero.
+
+   ~~~~ Julia live ejercicio
+   function pulsaciones(f, x, p, tol)
+       return 0   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   pulsaciones(x -> x / 2, 1.0, 0.0, 0.1) == 4
+   pulsaciones(sqrt, 1.0, 1.0, 0.1) == 0
+   pulsaciones(cos, 1.0, 0.7390851332151607, 1e-6) == 32
+   pulsaciones(x -> 1 + 1 / x, 1.0, (1 + sqrt(5)) / 2, 0.001) == 8
+   ~~~~
+
+   ~~~~ Julia solucion
+   function pulsaciones(f, x, p, tol)
+       n = 0
+       while abs(x - p) >= tol
+           x = f(x)
+           n += 1
+       end
+       return n
+   end
+   ~~~~
+
+!!!ejercicio:#ej-clase ¿Atrae o echa?
+   Dada una regla y un punto fijo suyo, devuelve `"atrae"`, `"echa"` o, si la pendiente es $1$ o $-1$ con un error menor que una diezmilésima, `"no se sabe"`.
+
+   ~~~~ Julia live ejercicio
+   function clase(f, p)
+       return ""   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   clase(cos, 0.7390851332151607) == "atrae"
+   clase(x -> x^2, 1.0) == "echa"
+   clase(sin, 0.0) == "no se sabe"
+   clase(x -> 3.5x * (1 - x), 1 - 1 / 3.5) == "echa"
+   clase(x -> 1 / x, 1.0) == "no se sabe"
+   ~~~~
+
+   ~~~~ Julia solucion
+   function clase(f, p)
+       h = 1e-5
+       m = abs((f(p + h) - f(p - h)) / 2h)
+       abs(m - 1) < 1e-4 && return "no se sabe"
+       return m < 1 ? "atrae" : "echa"
+   end
+   ~~~~
+
+!!!ejercicio:#ej-cubica La raíz cúbica, sin tecla
+   Usa el método de Newton con $g(x) = x^3 - a$ para calcular la raíz cúbica de un número positivo, sin usar `cbrt` ni potencias con decimales.
+
+   ~~~~ Julia live ejercicio
+   function raiz_cubica(a)
+       return a   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   raiz_cubica(27) ≈ 3
+   raiz_cubica(2)^3 ≈ 2
+   raiz_cubica(1_000_000) ≈ 100
+   raiz_cubica(0.001) ≈ 0.1
+   ~~~~
+
+   ~~~~ Julia solucion
+   function raiz_cubica(a)
+       x = max(a, 1.0)
+       for _ in 1:200
+           x -= (x^3 - a) / (3x^2)
+       end
+       return x
+   end
+   ~~~~
+
+!!!ejercicio:#ej-aurea El número de las fracciones
+   Demuestra que con la regla $1 + 1/x$ se llega a $\dfrac{1 + \sqrt 5}{2}$ empezando en cualquier número positivo. (Pista: tras dos pasos estás entre $1$ y $2$. La pendiente ahí llega a $1$ en un extremo; mira qué pasa si aplicas la regla dos veces.)
+
+!!!ejercicio:#ej-recta Un intervalo sin final
+   Completa la demostración del [[#global]] cuando $I$ no está acotado: si $|f'(x)| \le k < 1$ en toda la recta, hay un punto fijo. ¿Y si $I$ es una semirrecta $[a, \infty)$ que $f$ lleva dentro de sí misma? (Pista: demuestra que $f(x) - x$ es positiva para $x$ muy negativo y negativa para $x$ muy grande.)
+
+!!!ejercicio:#ej-pi Una tecla para π
+   Empieza en $3$ y repite la regla $x + \operatorname{sen} x$. ¿A qué número se va, y por qué tan deprisa? Calcula la pendiente en el punto fijo, y también la segunda derivada.
+
+## Referencias
+
+<div class="referencias" data-lecturas="strogatz2018,devaney2018"></div>

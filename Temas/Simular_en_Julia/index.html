@@ -1,0 +1,109 @@
+<meta charset="utf-8" lang="es"><script>libroLive = {folder: 'Julia/Librerias'};</script><script src="../../md/tema.js" markdeep="2"></script><plaintext>
+# Simular en Julia
+
+Con media docena de ideas se puede leer y cambiar todo el código del libro. Para instalar Julia y abrir los bloques en tu ordenador, está [Empieza aquí](../../Julia/empieza.html).
+
+## Una regla es una función
+
+!!!code: Pruébalo: escribir una regla y repetirla
+   ~~~~ Julia live
+   regla(x) = 3.9 * x * (1 - x)
+
+   x = 0.3
+   for paso in 1:5
+       global x = regla(x)
+       println("paso ", paso, ": ", x)
+   end
+   ~~~~
+
+(El `global` hace falta porque `x` está fuera del bucle. Dentro de una función, no.) Como repetir es lo que hacemos siempre, está escrito una vez, en `Iterar.jl`, y recibe la regla como **argumento**:
+
+!!!code: Pruébalo: la regla, como argumento
+   ~~~~ Julia live
+   include("Iterar.jl")
+   println(orbita(regla, 0.3, 5))              # la lista entera
+   println(iterar(regla, 0.3, 5))              # solo el final
+   println(iterar(x -> x / 2 + 1, 10.0, 50))   # una regla sin nombre
+   ~~~~
+
+`x -> x / 2 + 1` se lee «la función que a $x$ le asigna $\frac x2 + 1$».
+
+## Reglas con un número suelto
+
+`logistica(r)` no devuelve un número, sino **una regla**: la que tiene ese $r$ dentro. Así se puede hacer una regla para cada $r$ sin escribir varias.
+
+!!!code: Pruébalo: una función que hace funciones
+   ~~~~ Julia live
+   include("Logistica.jl")
+   for r in (2.5, 3.2, 3.5)
+       println("r = ", r, ": ", round.(finales(logistica, r; puntos = 7); digits = 3))
+   end
+   ~~~~
+
+El **punto** de `round.(…)` aplica la función a cada elemento de la lista. Vale para todas: `sin.(xs)`, `xs .+ 1`, `xs .^ 2`.
+
+## Dos números a la vez
+
+El estado de un sistema con dos variables es una **tupla**, `(x, y)`. Una regla del plano recibe una y devuelve otra. Las ecuaciones diferenciales se escriben igual: la función devuelve la velocidad.
+
+!!!code: Pruébalo: el plano
+   ~~~~ Julia live
+   include("Edo.jl")
+   gira((x, y)) = (-y, x)                       # x' = −y,  y' = x
+   camino = seguir(gira, (1.0, 0.0), 2π; h = 2π / 1000)
+   println("tras una vuelta: ", camino[end])
+   println("la primera variable, en 4 momentos: ",
+           round.(first.(camino[1:250:1000]); digits = 3))
+   ~~~~
+
+`first.(camino)` da la lista de las $x$, y `last.(camino)`, la de las $y$ (si hay dos).
+
+## Dibujar
+
+Al cargar `Iterar.jl` se carga Plots, así que basta con `plot` para líneas y `scatter` para puntos. Con `!` al final (`plot!`) se añade a la figura que ya hay.
+
+!!!code: Pruébalo: dos órbitas en la misma figura
+   ~~~~ Julia live
+   plot(orbita(regla, 0.3, 40); label = "desde 0.3", xlabel = "paso")
+   plot!(orbita(regla, 0.3001, 40); label = "desde 0.3001")
+   ~~~~
+
+## Los decimales
+
+Un número corriente del ordenador (`Float64`) guarda unas dieciséis cifras. En un sistema caótico eso se acaba pronto: con $4x(1 - x)$ se pierde un **bit** por paso, y hay $53$.
+
+!!!code: Pruébalo: la misma cuenta, escrita de dos maneras
+   ~~~~ Julia live
+   una(x) = 4x * (1 - x)
+   otra(x) = 4x - 4x^2
+   for n in (10, 30, 50, 60)
+       println(n, " pasos: ", iterar(una, 0.3, n), "  y  ",
+               iterar(otra, 0.3, n))
+   end
+   ~~~~
+
+Las dos fórmulas son **iguales** en matemáticas. A los $60$ pasos no se parecen. Ninguna de las dos es la correcta. Cuando haga falta, hay dos salidas:
+
+!!!code: Pruébalo: más cifras, o ninguna aproximación
+   ~~~~ Julia live
+   setprecision(256) do                       # 77 cifras
+       println("con 256 bits: ", Float64(iterar(una, big"0.3", 60)))
+   end
+   println("con fracciones, 4 pasos: ", iterar(una, 3 // 10, 4))
+   println("y 6 pasos ocupan ", length(string(iterar(una,
+           big(3) // 10, 6))), " letras")
+   ~~~~
+
+Con fracciones no hay error, pero cada paso dobla el número de cifras. `big"0.3"` va entre comillas a propósito: `big(0.3)` convierte el $0.3$ **ya redondeado**.
+
+## Cinco costumbres
+
+- **Tira el principio.** Para ver adónde va una órbita, descarta los primeros cientos de pasos: es el arranque.
+- **Cambia el paso.** Si resuelves una ecuación, repítelo con la mitad de paso. Lo que cambie no te lo creas.
+- **Cambia el comienzo.** Si el resultado depende de él, hay más de un destino.
+- **Compara medias, no trayectorias.** En un sistema caótico la trayectoria calculada no es la que pediste. Las medias, casi siempre, sí.
+- **Pon semilla.** Si hay azar, `Random.seed!(1)` hace que mañana salga lo mismo.
+
+## Deprisa
+
+Pon el código dentro de funciones: es la diferencia entre rápido y lentísimo. Usa tuplas, y no listas, para los estados de dos o tres números. Y no guardes una órbita entera de mil millones de pasos si solo quieres su media.

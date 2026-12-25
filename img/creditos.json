@@ -1,0 +1,26 @@
+{
+ "img/portada.jpg": {
+  "tipo": "ilustracion",
+  "origen": "propia",
+  "autor": "Fernando Sancho Caparrini",
+  "fuente": "herramientas/imagenes/portada/ (plantilla del sistema)",
+  "licencia": "",
+  "accion": "mantener",
+  "revisado": true,
+  "paginas": [],
+  "contexto": [],
+  "nota": "Portada de la ficha del libro en el portal (300×400, la que se publica). Se rehace con: node herramientas/imagenes/portada/pintar.mjs herramientas/imagenes/portada/portada.html img/portada.jpg \"siglas=SD&l1=Sistemas%20din%C3%A1micos&l2=y%20caos&l3=Iterar%20primero%2C%20demostrar%20despu%C3%A9s&autor=Fernando%20Sancho%20Caparrini&anio=Anno%20MMXXVI\" 300"
+ },
+ "img/portada_original.png": {
+  "tipo": "ilustracion",
+  "origen": "propia",
+  "autor": "Fernando Sancho Caparrini",
+  "fuente": "herramientas/imagenes/portada/ (plantilla del sistema)",
+  "licencia": "",
+  "accion": "mantener",
+  "revisado": true,
+  "paginas": [],
+  "contexto": [],
+  "nota": "Original (900×1200) de la portada: se guarda sin publicar ([web] excluir). Se rehace con: node herramientas/imagenes/portada/pintar.mjs herramientas/imagenes/portada/portada.html img/portada_original.png \"siglas=SD&l1=Sistemas%20din%C3%A1micos&l2=y%20caos&l3=Iterar%20primero%2C%20demostrar%20despu%C3%A9s&autor=Fernando%20Sancho%20Caparrini&anio=Anno%20MMXXVI\""
+ }
+}

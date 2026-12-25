@@ -1,0 +1,297 @@
+<meta charset="utf-8" lang="es"><script>libroLive = {folder: 'Julia/Librerias'};</script><script src="../../md/tema.js" markdeep="2"></script><plaintext>
+# Un paso demasiado largo
+
+Un café a $90$ grados se deja en una habitación a $20$. Se enfría, en cada instante, a un ritmo de una décima parte por minuto de lo que le sobra. Lo pones en un programa, con pasos de $25$ minutos para acabar antes, y el programa contesta que al cabo de un rato el café está a $85$ grados **bajo cero**, y luego hirviendo, y luego peor. La física está bien puesta. El programa no tiene erratas.
+
+## El problema
+
+!!!note: El café imposible
+   La temperatura $T$ del café cambia con una velocidad de $-0.1\,(T - 20)$ grados por minuto. **¿Por qué el ordenador lo hiela? ¿Hasta qué paso se puede uno fiar?**
+
+Hasta aquí el tiempo iba a saltos: un año, un paso. Pero un café no espera al minuto siguiente para enfriarse. En esta parte del libro el tiempo **fluye**.
+
+## La idea
+
+:::pieza pasos
+
+Alarga el paso poco a poco. Primero la línea roja se separa algo de la azul. Con pasos de más de $10$ minutos se pasa de largo y vuelve. Con $20$ rebota siempre igual, y a partir de ahí se dispara. Ahora prueba con «Runge–Kutta»: aguanta más, pero también tiene su límite.
+
+!!!observacion: La idea
+   El ordenador no sabe fluir: solo sabe repetir. Al trocear el tiempo cambiamos la ecuación por una **regla que se itera**, y esa regla tiene su propio comportamiento. Si el paso es pequeño, imita a la ecuación. Si es grande, hace lo que hacen las reglas: oscilar, dispararse y hasta volverse caótica.
+
+## Experimentar
+
+El método más sencillo es el de Leonhard Euler: se avanza un trozo de tiempo $h$ en línea recta, con la velocidad que se lleva, y se vuelve a mirar.
+
+!!!code: Pruébalo: el café, con varios pasos
+   ~~~~ Julia live
+   include("Edo.jl")
+   using Printf
+
+   cafe(T) = -0.1 * (T - 20)
+   exacta(t) = 20 + 70 * exp(-0.1t)
+   println("a los 100 minutos, la exacta: ", round(exacta(100); digits = 3))
+   for h in (1, 5, 10, 12.5, 20, 25)
+       temperaturas = seguir(cafe, 90.0, 100; h, paso = paso_euler)
+       @printf("pasos de %4.1f:", h)
+       for T in temperaturas[2:min(end, 6)]
+           @printf("%7.1f", T)
+       end
+       @printf("  … %8.3f\n", temperaturas[end])
+   end
+   ~~~~
+
+¿Y con pasos pequeños, cuánto se equivoca? Miramos el error a los $10$ minutos.
+
+!!!code: Pruébalo: partir el paso por la mitad
+   ~~~~ Julia live
+   println("   paso    error de Euler    error de Runge–Kutta")
+   for h in (2, 1, 0.5, 0.25, 0.125)
+       error(paso) = abs(llegar(cafe, 90.0, 10; h, paso) - exacta(10))
+       @printf("%7.3f %14.5f %20.2e\n", h, error(paso_euler),
+               error(paso_rk4))
+   end
+   ~~~~
+
+Con la mitad de paso, Euler se equivoca la mitad. El otro método, dieciséis veces menos. ¿Por qué? ¿Y por qué justo $20$ minutos es la frontera?
+
+## La teoría
+
+### Una regla para cada instante
+
+!!!def:#edo Ecuación diferencial
+   Una ecuación $x' = f(x)$ dice, para cada estado $x$, con qué **velocidad** cambia. Una **solución** es una función $x(t)$ cuya derivada en cada instante es $f(x(t))$. Un estado con $f(x^*) = 0$ no se mueve: es un **equilibrio**.
+
+El estado puede ser un número, como la temperatura, o varios a la vez.
+
+La del café se resuelve a mano: $T(t) = 20 + 70\,e^{-0.1t}$. Casi ninguna de las interesantes se puede. Antes de aproximar una solución conviene saber que existe y que hay una sola.
+
+!!!teorema:#existencia Existencia y unicidad
+   Si $f$ cumple $|f(x) - f(y)| \le L\,|x - y|$ para alguna constante $L$, desde cada $x_0$ sale una solución de $x' = f(x)$, y solo una.
+
+!!!demo: Demostración
+   Ser solución con $x(0) = x_0$ es lo mismo que cumplir
+   $$x(t) = x_0 + \int_0^t f(x(s))\, ds .$$
+   Mira la parte derecha como una **regla**: le das una función $x$ y te devuelve otra, $\Phi(x)$. Una solución es un punto fijo de $\Phi$.
+
+   Entre $0$ y $t_0$, si dos funciones se separan como mucho $d$, sus imágenes se separan como mucho $\int_0^{t_0} L\,d\, ds = L t_0\, d$. Con $t_0 < \frac1L$ la regla $\Phi$ es una **contracción**, y el teorema de [La tecla del coseno](../La_Tecla_del_Coseno/index.html) da un punto fijo y solo uno. (Allí era para números. La demostración es la misma con funciones continuas y la distancia máxima entre ellas; lo único que hay que saber es que, si una sucesión de funciones se aprieta en esa distancia, se acerca a una función continua.)
+
+   Como $t_0$ no depende del comienzo, desde el final de ese tramo se repite el argumento, y así hasta donde se quiera. Hacia atrás en el tiempo vale lo mismo, cambiando $f$ por $-f$.
+
+Iterar la regla $\Phi$, empezando con la función constante, da aproximaciones cada vez mejores de la solución en todo el tramo: es el método de Émile Picard. La tecla del coseno, con funciones en vez de números.
+
+Muchas ecuaciones, como $x' = x(1 - x)$, solo cumplen la condición en cada zona acotada, con una $L$ para cada una. Basta con que $f$ tenga derivada continua. Entonces la solución sigue siendo una sola, pero puede no durar siempre: lo verás en el ejercicio [[#ej-explota]].
+
+### En una dimensión no pasa casi nada
+
+Si por cada estado pasa una sola solución, dos trayectorias distintas **no se cruzan**. En una recta, eso ata mucho.
+
+!!!teorema:#recta Sin vueltas
+   Si por cada estado pasa una sola solución de $x' = f(x)$, con $x$ un número, las soluciones son siempre crecientes, siempre decrecientes o constantes. No hay ciclos, y no hay caos. Un equilibrio con $f'(x^*) < 0$ atrae a los de su alrededor; con $f'(x^*) > 0$, los repele.
+
+!!!demo: Demostración
+   Para darse la vuelta, una solución tendría que tener velocidad cero en algún momento, es decir, pasar por un equilibrio. Pero desde un equilibrio solo sale la solución constante, y no se cruzan. Así que la velocidad no cambia nunca de signo. Cerca de un equilibrio con $f' < 0$, la velocidad es positiva a la izquierda y negativa a la derecha: siempre hacia él.
+
+Una regla a saltos, como la logística, puede ser caótica con un solo número. Una ecuación, no: al fluir no puede saltar por encima de nada. Harán falta más dimensiones.
+
+### Euler es iterar
+
+El método de Euler con paso $h$ es la regla $E(x) = x + h f(x)$. Sus puntos fijos son los equilibrios de la ecuación, ni uno más ni uno menos. ¿Y son estables?
+
+!!!teorema:#paso El paso máximo
+   Sea $x^*$ un equilibrio con $f'(x^*) = -k < 0$. Para la regla de Euler, $x^*$ atrae si $h < \dfrac2k$ y repele si $h > \dfrac2k$.
+
+!!!demo: Demostración
+   El multiplicador de $E$ en $x^*$ es $1 + h f'(x^*) = 1 - hk$. Está entre $-1$ y $1$ justo cuando $0 < hk < 2$.
+
+El café tiene $k = 0.1$: la frontera es $20$. Con $25$ el multiplicador es $-1.5$: la diferencia con la habitación cambia de signo y crece un cincuenta por ciento en cada paso.
+
+### Cuánto se equivoca
+
+!!!teorema:#error Error del método de Euler
+   Si $f$ cumple la condición del [[#existencia]] y la solución tiene $|x''| \le M$ hasta el tiempo $t$, el error de Euler en ese tiempo es, como mucho,
+   $$\frac{M}{2L}\left(e^{Lt} - 1\right) h .$$
+
+!!!demo: Demostración
+   En **un** paso, desde un punto de la solución, avanzar en línea recta se equivoca en $\frac{M h^2}{2}$ como mucho (es el resto de Taylor). El error que ya se traía, $e_n$, puede crecer, porque se mira la velocidad en un sitio que no es: como mucho pasa a $(1 + hL)\, e_n$. Así que
+   $$e_{n + 1} \le (1 + hL)\, e_n + \tfrac{M h^2}{2} .$$
+   Sumando la progresión geométrica, $e_n \le \frac{M h^2}{2} \cdot \frac{(1 + hL)^n - 1}{hL}$. Y $(1 + hL)^n \le e^{hLn} = e^{Lt}$.
+
+El error es proporcional a $h$: Euler es de **orden** $1$. En cada paso se equivoca en $h^2$, pero hay $\frac th$ pasos. El método de Runge–Kutta que usamos mira la velocidad en cuatro sitios y las promedia para que los errores se cancelen: es de orden $4$, y por eso con la mitad de paso se equivoca $2^4 = 16$ veces menos. La cuenta es larga, y está en cualquier libro de métodos numéricos, como {@hairer1993}.
+
+Fíjate en el $e^{Lt}$. Para tiempos largos la cota se hace inútil. En un sistema caótico no es que la cota sea mala: es que **es así**.
+
+## Verificar
+
+### Lo que la teoría predice
+
+!!!code: Pruébalo: la frontera, medida
+   Para varias rapideces de enfriamiento, el mayor paso con el que Euler no se aleja.
+
+   ~~~~ Julia live
+   for k in (0.05, 0.1, 0.5, 2)
+       enfria(T) = -k * (T - 20)
+       # un paso sirve si, tras 500, no estamos más lejos que al empezar
+       sirve(h) = abs(llegar(enfria, 90.0, 500h; h,
+                             paso = paso_euler) - 20) < 70
+       pasos = 0.01:0.01:50
+       @printf("k = %.2f: hasta %5.2f    2/k = %5.2f\n", k,
+               pasos[findlast(sirve, pasos)], 2 / k)
+   end
+   ~~~~
+
+### Romper una hipótesis: la condición del teorema
+
+La ecuación $x' = 2\sqrt x$ se cumple con $x(t) = 0$ y también con $x(t) = t^2$. Las dos empiezan en $0$.
+
+!!!code: Pruébalo: dos soluciones desde el mismo sitio
+   ~~~~ Julia live
+   raiz(x) = 2 * sqrt(max(x, 0))
+   for x0 in (0.0, 1e-20, 1e-10, 1e-5)
+       @printf("desde %.0e: en t = 1 vale %.4f; en t = 3, %.4f\n", x0,
+               llegar(raiz, x0, 1), llegar(raiz, x0, 3))
+   end
+   ~~~~
+
+Desde $0$ el ordenador elige quedarse, porque no ve otra velocidad. Con cualquier empujón, por pequeño que sea, sigue la otra. La pendiente de $\sqrt x$ en el cero es infinita: no hay constante $L$ que valga, $\Phi$ no contrae, y el futuro no está decidido por el presente.
+
+### Romper otra: el paso, otra vez, donde menos se espera
+
+Una población que crece hasta llenar su sitio: $x' = x(1 - x)$. Es una ecuación en una recta, así que no puede hacer nada raro: sube hacia $1$ y ahí se queda.
+
+!!!code: Pruébalo: caos fabricado por el método
+   ~~~~ Julia live
+   llenar(x) = x * (1 - x)
+   for h in (0.5, 1.8, 2.3, 2.5, 2.8)
+       ultimos = seguir(llenar, 0.1, 1000h; h, paso = paso_euler)[end-5:end]
+       @printf("paso %.1f:", h)
+       foreach(x -> @printf("%7.3f", x), ultimos)
+       println()
+   end
+   ~~~~
+
+Con $h = 2.3$, un ciclo de dos; con $2.5$, de cuatro; con $2.8$, caos. Nada de eso está en la ecuación. Lo ha puesto Euler: $x + h x(1 - x)$ es la logística de [Una población que salta](../Una_Poblacion_que_Salta/index.html), con $r = 1 + h$ y otra escala. Si alguna vez una simulación te da caos, **parte el paso por la mitad** antes de creértelo.
+
+## Resultados
+
+| | La ecuación $x' = f(x)$ | Euler: $x + hf(x)$ |
+|---|---|---|
+| Equilibrios | $f(x^*) = 0$ | los mismos |
+| Atrae si | $f'(x^*) < 0$ | $f'(x^*) < 0$ y $h < \frac{2}{\lvert f'(x^*)\rvert}$ |
+| En una dimensión | ni ciclos ni caos | puede haber de todo |
+
+| Método | Velocidades por paso | Error |
+|---|---|---|
+| Euler | $1$ | proporcional a $h$ |
+| Runge–Kutta | $4$ | proporcional a $h^4$ |
+
+## De vuelta al café
+
+Con pasos de $25$ minutos el programa calcula que el café pierde $7$ grados por minuto durante $25$ minutos seguidos, $175$ grados, sin enterarse de que se va enfriando. Se pasa de los $20$, y al volver se pasa todavía más. Hace falta $h < 20$ para que no se dispare, $h < 10$ para que no oscile, y bastante menos para que acierte.
+
+## Más allá del café
+
+### Ecuaciones rígidas
+
+En una reacción química, unas sustancias cambian en microsegundos y otras en horas. La rápida obliga a dar pasos de microsegundos, aunque ya no esté haciendo nada. Hay otra salida: usar la velocidad del **final** del paso, no la del principio. Para el café, $T_{n+1} = T_n - hk\,(T_{n+1} - 20)$, y despejando, la diferencia se multiplica por $\frac{1}{1 + hk}$, que está entre $0$ y $1$ para cualquier paso. Son los métodos **implícitos**: más trabajo en cada paso, y ningún límite de estabilidad como el de Euler.
+
+### Pasos que se ajustan
+
+Los programas serios no usan un paso fijo. Calculan cada paso dos veces, con dos precisiones, y si no coinciden lo suficiente lo acortan. En este libro usamos el paso fijo a propósito: así se ve lo que hace.
+
+## Qué ganamos
+
+!!!note: Lo que dio el experimento
+   Dos observaciones: una frontera limpia en $20$ minutos, y un error que baja a la mitad o a la dieciseisava parte.
+
+!!!note: Lo que dio la teoría
+   - **Que hay solución, y una**, con la misma idea que explicaba la tecla del coseno.
+   - **El paso máximo**, que sale de un multiplicador.
+   - **Una advertencia**: lo que simulas es la regla, no la ecuación.
+
+Si de este capítulo recuerdas una sola cosa, que sea esta: **simular una ecuación es iterar una regla, y la regla puede hacer cosas que la ecuación no hace**.
+
+## Ejercicios
+
+!!!ejercicio:#ej-euler Euler, a mano
+   El valor en el tiempo `T` según el método de Euler, con `n` pasos iguales.
+
+   ~~~~ Julia live ejercicio
+   function euler(f, x0, T, n)
+       return x0   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   euler(x -> -0.1 * (x - 20), 90, 25, 1) == -85
+   euler(x -> x, 1.0, 1, 2) == 2.25
+   euler(x -> x, 1.0, 1, 1000) ≈ 1.001^1000
+   euler(x -> 3, 2, 2, 7) ≈ 8
+   ~~~~
+
+   ~~~~ Julia solucion
+   function euler(f, x0, T, n)
+       x, h = x0, T / n
+       for _ in 1:n
+           x += h * f(x)
+       end
+       return x
+   end
+   ~~~~
+
+!!!ejercicio:#ej-implicito El método implícito
+   Un paso del método implícito para el enfriamiento $T' = -k(T - A)$: la temperatura siguiente cumple $T_{n+1} = T_n - hk\,(T_{n+1} - A)$.
+
+   ~~~~ Julia live ejercicio
+   function paso_implicito(T, h, k, A)
+       return T   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   paso_implicito(90, 10, 0.1, 20) ≈ 55
+   paso_implicito(90, 90, 0.1, 20) ≈ 27
+   paso_implicito(20, 7, 0.3, 20) ≈ 20
+   paso_implicito(90, 1e6, 0.1, 20) > 20
+   ~~~~
+
+   ~~~~ Julia solucion
+   function paso_implicito(T, h, k, A)
+       return A + (T - A) / (1 + h * k)
+   end
+   ~~~~
+
+!!!ejercicio:#ej-orden Medir el orden
+   Un método calcula un número con error proporcional a $h^p$. La función `error_con(h)` da ese error para cada paso. Estima $p$.
+
+   ~~~~ Julia live ejercicio
+   function orden(error_con)
+       return 0.0   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   orden(h -> 3h) ≈ 1
+   orden(h -> 0.2h^4) ≈ 4
+   abs(orden(h -> 5h^2 + h^3) - 2) < 0.05
+   ~~~~
+
+   ~~~~ Julia solucion
+   function orden(error_con)
+       h = 0.01
+       return log2(error_con(h) / error_con(h / 2))
+   end
+   ~~~~
+
+!!!ejercicio:#ej-escala La logística escondida
+   Comprueba que con $y = \frac{h}{1 + h}\,x$ la regla $x \mapsto x + hx(1 - x)$ se convierte en $y \mapsto (1 + h)\,y(1 - y)$. ¿Con qué pasos sale el ciclo de tres?
+
+!!!ejercicio:#ej-explota Explotar en un tiempo finito
+   Resuelve $x' = x^2$ con $x(0) = 1$. ¿Qué pasa al llegar a $t = 1$? ¿Qué hipótesis del [[#existencia]] no se cumple? ¿Qué hace Euler?
+
+!!!ejercicio:#ej-pesca-continua La pesca, fluyendo
+   Escribe la ecuación continua de una población con pesca de cuota fija $c$: $x' = r x(1 - x) - c$. ¿Cuántos equilibrios hay según $c$? Compara la frontera con la de [Pescar un poco más](../Pescar_un_Poco_Mas/index.html).
+
+## Referencias
+
+<div class="referencias" data-lecturas="hirsch2013,strogatz2018"></div>

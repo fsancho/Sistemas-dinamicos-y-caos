@@ -1,0 +1,300 @@
+<meta charset="utf-8" lang="es"><script>libroLive = {folder: 'Julia/Librerias'};</script><script src="../../md/tema.js" markdeep="2"></script><plaintext>
+# Dar vueltas sin repetir
+
+Las potencias de dos son $2, 4, 8, 16, 32, 64, 128, 256, 512, 1024\dots$ Mira solo la primera cifra: $2, 4, 8, 1, 3, 6, 1, 2, 5, 1$. Y sigue: $2, 4, 8, 1, 3, 6, 1, 2, 5, 1$. Parece que se repite cada diez. Parece también que no hay ninguna que empiece por $7$ ni por $9$. Las dos cosas son falsas, y el motivo es un punto que da vueltas a un círculo.
+
+## El problema
+
+!!!note: La primera cifra
+   Se escriben todas las potencias de $2$. **¿Alguna empieza por $7$? ¿Cuántas, comparadas con las que empiezan por $1$?**
+
+## La idea
+
+:::pieza vueltas
+
+Pulsa «Otra más»: el punto rojo gira **siempre lo mismo**. El círculo está partido en nueve sectores, y aquel en el que cae dice la primera cifra. A los diez pasos vuelve casi al principio, y por eso parece que se repite. Pero solo casi. Mueve el deslizador hacia la derecha: el círculo se llena, y las barras se acercan a las marcas rojas. Prueba también con las potencias de $10$ y de $\sqrt[4]{10}$, que no lo llenan nunca.
+
+!!!observacion: La idea
+   La primera cifra de un número depende solo de la parte decimal de su logaritmo. Multiplicar por $2$ es **sumar** al logaritmo siempre lo mismo. Así que multiplicar es girar, y la pregunta por las cifras es una pregunta por las vueltas de un punto.
+
+## Experimentar
+
+!!!code: Pruébalo: mil potencias de dos
+   ~~~~ Julia live
+   include("Rotacion.jl")
+   using Printf
+
+   potencias = [big(2)^n for n in 1:1000]
+   for (d, parte) in enumerate(reparto_de_cifras(potencias))
+       @printf("empiezan por %d: %5.1f %%  %s\n", d, 100parte,
+               "█"^round(Int, 100parte))
+   end
+   println("la primera que empieza por 7: 2^",
+           findfirst(p -> primera_cifra(p) == 7, potencias))
+   println("la primera que empieza por 9: 2^",
+           findfirst(p -> primera_cifra(p) == 9, potencias))
+   ~~~~
+
+Hay sietes: el primero, $2^{46} = 70\,368\,744\,177\,664$. Y hay cinco veces más unos que sietes. ¿Pasa solo con el dos?
+
+!!!code: Pruébalo: otras potencias
+   ~~~~ Julia live
+   println("cifra       1     2     3     4     5     6     7     8     9")
+   for b in (2, 3, 5, 7, 10)
+       @printf("de %2d   ", b)
+       for parte in reparto_de_cifras([big(b)^n for n in 1:1000])
+           @printf("%6.3f", parte)
+       end
+       println()
+   end
+   ~~~~
+
+Con $2$, $3$, $5$ y $7$, las mismas frecuencias. Con $10$, evidentemente, no. ¿Qué números son esos, y qué tiene de especial el diez?
+
+## La teoría
+
+### De multiplicar a girar
+
+Un número $x$ empieza por la cifra $d$ si $d \cdot 10^k \le x < (d + 1) \cdot 10^k$ para algún entero $k$. Con logaritmos en base diez: la parte decimal de $\log x$ está entre $\log d$ y $\log(d + 1)$. Y como $\log 2^n = n \log 2$, la pregunta es dónde cae $n \log 2 \bmod 1$.
+
+!!!def:#rotacion Rotación
+   Un círculo de longitud $1$ es el intervalo $[0, 1)$ con los extremos pegados. La **rotación** de ángulo $\alpha$ es la regla
+   $$R(x) = x + \alpha \bmod 1 .$$
+
+### Con ángulo racional, se repite
+
+Si $\alpha = \frac pq$, en $q$ pasos se dan $p$ vueltas exactas, y **todos** los puntos son periódicos. Con las potencias de $10$, $\alpha = 1$: no se mueve.
+
+Si $\alpha$ es irracional no hay ningún punto periódico: volver en $n$ pasos significaría que $n\alpha$ es entero. Es el caso de $\log 2$: si fuese $\frac pq$, sería $2^q = 10^p$, y el número de la derecha es múltiplo de $5$.
+
+!!!teorema:#densa Con ángulo irracional, pasa por todas partes
+   Si $\alpha$ es irracional, la órbita de cualquier punto es densa: entra en todos los intervalos, por pequeños que sean.
+
+!!!demo: Demostración
+   Dado un intervalo de longitud $\varepsilon$, parte el círculo en trozos de longitud menor que $\varepsilon$; digamos que son $m$. De los $m + 1$ primeros puntos de la órbita, dos caen en el mismo trozo: hay más puntos que trozos. Si son el $i$ y el $j$, con $i < j$, entonces $j - i$ pasos mueven un punto menos que $\varepsilon$, y no cero, porque nada se repite.
+
+   Dando esos $j - i$ pasos una y otra vez se avanza siempre lo mismo, en saltos menores que $\varepsilon$. Un intervalo de longitud $\varepsilon$ no se puede saltar.
+
+Ya está contestada la primera pregunta: hay potencias de dos que empiezan por $7$, y por $77$, y por tu número de teléfono.
+
+### Y por todas, lo que le toca
+
+!!!teorema:#weyl Teorema de equidistribución (Weyl)
+   Si $\alpha$ es irracional, para **todos** los comienzos la parte del tiempo que la órbita pasa en un intervalo tiende a la longitud del intervalo.
+
+!!!demo: Demostración
+   En vez de contar cuántos puntos caen en un intervalo, hacemos la media de una onda, $g(x) = e^{2\pi i k x}$, con $k$ entero distinto de cero. Sobre la órbita es una suma geométrica:
+   $$\left| \frac1N \sum_{n=0}^{N-1} e^{2\pi i k (x + n\alpha)} \right| = \frac1N \left| \frac{1 - e^{2\pi i k N \alpha}}{1 - e^{2\pi i k \alpha}} \right| \le \frac{2}{N\, |1 - e^{2\pi i k \alpha}|} .$$
+   El denominador no es cero porque $k\alpha$ no es entero. Así que la media tiende a cero, que es la media de la onda en el círculo.
+
+   Lo que vale para las ondas vale para sus sumas. Cualquier función continua en el círculo se aproxima cuanto se quiera por sumas de ondas, así que también vale para ellas. Y la función que vale $1$ en el intervalo y $0$ fuera queda encerrada entre dos continuas, en forma de trapecio, que se diferencian solo en unas rampas tan estrechas como queramos. La frecuencia queda atrapada entre dos números tan próximos a la longitud como se quiera.
+
+Weyl lo publicó en 1916 [@weyl1916]. Es el teorema de Birkhoff de [Dónde pasa el tiempo](../Donde_Pasa_el_Tiempo/index.html), pero con más fuerza: vale para todos los comienzos, no para casi todos. A cambio, solo para intervalos y funciones continuas, no para cualquier cantidad.
+
+!!!teorema:#cifras Las primeras cifras
+   Si $\log b$ es irracional, la parte de las potencias de $b$ que empieza por $d$ tiende a $\log\left(1 + \frac1d\right)$.
+
+Es la longitud del sector: $\log(d + 1) - \log d$. Para el $1$, $30.1$ %. Para el $7$, $5.8$ %.
+
+### Llenarlo todo no es ser caótico
+
+La órbita es densa y sus medias son exactas, como en la logística. Pero aquí no hay sensibilidad ninguna: dos puntos que empiezan a una distancia giran juntos y **siguen a esa distancia** para siempre. El exponente de Lyapunov es $\ln 1 = 0$. Se puede decir hoy por qué cifra empieza $2^{1\,000\,000}$ con una calculadora de doce decimales.
+
+Un sistema puede no repetirse nunca y ser perfectamente previsible.
+
+## Verificar
+
+### Lo que la teoría predice
+
+!!!code: Pruébalo: frecuencias contra logaritmos
+   ~~~~ Julia live
+   println("cifra  10 000 potencias   log(1 + 1/d)")
+   cifra(t) = floor(Int, 10^t)
+   puntos = orbita(rotar(log10(2)), log10(2), 9_999)
+   for d in 1:9
+       @printf("%3d %14.4f %15.4f\n", d,
+               count(t -> cifra(t) == d, puntos) / 10_000, sector(d))
+   end
+   ~~~~
+
+Clavado, con diez mil puntos. ¿Demasiado? Cuando se tiran dados, el error baja como $\frac{1}{\sqrt N}$. Aquí la cuenta de la demostración dice que, para una onda, baja como $\frac1N$.
+
+!!!code: Pruébalo: más regular que el azar
+   ~~~~ Julia live
+   using Random, Statistics
+   Random.seed!(1)
+   zona(t) = t < 0.5                      # la mitad del círculo
+   println("      N   error girando   error típico al azar")
+   for N in (100, 1000, 10_000, 100_000)
+       girando = [abs(mean(zona, orbita(rotar(sqrt(2)), x, N - 1)) - 0.5)
+                  for x in rand(50)]
+       azar = [abs(mean(zona, rand(N)) - 0.5) for _ in 1:50]
+       @printf("%7d %14.6f %18.6f\n", N, mean(girando), mean(azar))
+   end
+   ~~~~
+
+Los puntos de una rotación están **mejor** repartidos que los sorteados. El azar deja grumos y huecos; el giro, no. Por eso se usan puntos así para calcular integrales.
+
+### Romper una hipótesis: un ángulo racional
+
+!!!code: Pruébalo: ángulos que se cierran
+   ~~~~ Julia live
+   # potencias de la raíz cuarta de 10: el giro es 1/4
+   giros = [mod(n // 4, 1) for n in 1:1000]
+   for d in 1:9
+       parte = count(t -> floor(Int, 10.0^t) == d, giros) / 1000
+       parte > 0 && println("empiezan por ", d, ": ", parte)
+   end
+   ~~~~
+
+Solo $1$, $3$ y $5$. La demostración falla al dividir: con $k = 4$, el denominador $1 - e^{2\pi i k\alpha}$ es cero, y la onda de cuatro ciclos no se promedia: siempre se la ve en el mismo punto.
+
+### Romper otra: los números naturales
+
+¿Y la primera cifra de $1, 2, 3, 4\dots$? No giran lo mismo cada vez: $\log(n + 1) - \log n$ es cada vez menor.
+
+!!!code: Pruébalo: una frecuencia que no se decide
+   ~~~~ Julia live
+   for N in (99, 199, 999, 1999, 9999, 19_999, 99_999)
+       @printf("hasta %6d, empiezan por 1: %.3f\n", N,
+               reparto_de_cifras(1:N)[1])
+   end
+   ~~~~
+
+Oscila entre $\frac19$ y $\frac59$, y no se acerca a nada. La pregunta «qué parte de los números empieza por $1$» no tiene respuesta. La misma pregunta para las potencias de dos, sí.
+
+## Resultados
+
+| Giro $\alpha$ | Órbitas | Parte del tiempo en un intervalo |
+|---|---|---|
+| racional, $\frac pq$ | todas periódicas, de periodo $q$ | depende del comienzo |
+| irracional | todas densas; ninguna periódica | su longitud, desde cualquier comienzo |
+
+| | Rotación irracional | Logística, $r = 4$ |
+|---|---|---|
+| ¿llena el espacio? | todas las órbitas | casi todas |
+| ¿las medias son exactas? | para todos los comienzos | para casi todos |
+| ¿hay puntos periódicos? | ninguno | densos |
+| ¿es sensible? | no | sí |
+
+## De vuelta a las potencias
+
+Por $7$ empieza el $5.8$ % de las potencias de dos; por $1$, el $30.1$ %. ¿Y el ciclo de diez? Es que $10 \log 2 = 3.0103$: diez pasos son tres vueltas y una centésima. El error se acumula tan despacio que el $6$ de $2^6$ no pasa a $7$ hasta $2^{46}$, cuatro ciclos después.
+
+## Más allá de las potencias
+
+### La ley de Benford
+
+Si miras las primeras cifras de las poblaciones de los municipios, de los caudales de los ríos o de las facturas de una empresa, el $1$ aparece también cerca del $30$ % de las veces. No son potencias de nada. Pasa cuando los números ocupan varios órdenes de magnitud y se forman multiplicando muchas cosas; Theodore Hill le dio en 1995 una base teórica [@hill1995]. Se usa para detectar cuentas inventadas: quien se inventa cifras suele repartirlas por igual. Es un indicio, no una prueba, porque hay datos honrados que no la cumplen, como las estaturas.
+
+### El ángulo de los girasoles
+
+¿Con qué giro quedan los puntos mejor repartidos en **todo** momento, y no solo a la larga? Con el que peor se aproxima por fracciones: $\alpha = \frac{\sqrt5 - 1}{2}$, el de la razón áurea. Es un giro de unos $222.5$ grados, o de $137.5$ hacia el otro lado, y es el que hay entre una pipa y la siguiente en un girasol.
+
+### Tres huecos
+
+Marca los $n$ primeros puntos de una rotación. Los huecos entre vecinos, sean cuales sean $\alpha$ y $n$, tienen como mucho **tres** longitudes distintas. Lo conjeturó Hugo Steinhaus, y se demostró en los años cincuenta. Compruébalo con `huecos(α, n)`.
+
+## Qué ganamos
+
+!!!note: Lo que dio el experimento
+   Una tabla de frecuencias, la misma para casi cualquier base, y un ciclo de diez que resultó falso.
+
+!!!note: Lo que dio la teoría
+   - **Una traducción**: multiplicar es girar.
+   - **Las frecuencias exactas**, y para todos los comienzos.
+   - **Una distinción.** No repetirse, llenarlo todo y ser imprevisible son tres cosas diferentes.
+
+Si de este capítulo recuerdas una sola cosa, que sea esta: **no repetirse nunca no es lo mismo que ser caótico**.
+
+## Ejercicios
+
+!!!ejercicio:#ej-cifra La primera cifra, sin escribir el número
+   La primera cifra de $2^n$, para $n$ de hasta un millón, sin calcular $2^n$.
+
+   ~~~~ Julia live ejercicio
+   function cifra_de_potencia(n)
+       return 0   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   cifra_de_potencia(4) == 1
+   cifra_de_potencia(46) == 7
+   [cifra_de_potencia(n) for n in 0:9] == [1, 2, 4, 8, 1, 3, 6, 1, 2, 5]
+   cifra_de_potencia(1_000_000) == 9
+   ~~~~
+
+   ~~~~ Julia solucion
+   function cifra_de_potencia(n)
+       t = mod(n * log10(2), 1)
+       return floor(Int, 10^t + 1e-9)   # por si 8 sale 7.999…
+   end
+   ~~~~
+
+!!!ejercicio:#ej-empieza Una potencia a la carta
+   El menor $n \ge 0$ para el que $2^n$ empieza por las cifras del entero `k`.
+
+   ~~~~ Julia live ejercicio
+   function potencia_que_empieza(k)
+       return 0   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   potencia_que_empieza(1) == 0
+   potencia_que_empieza(7) == 46
+   potencia_que_empieza(9) == 53
+   potencia_que_empieza(10) == 10
+   startswith(string(big(2)^potencia_que_empieza(2026)), "2026")
+   ~~~~
+
+   ~~~~ Julia solucion
+   function potencia_que_empieza(k)
+       n, p = 0, big(1)
+       while !startswith(string(p), string(k))
+           n += 1
+           p *= 2
+       end
+       return n
+   end
+   ~~~~
+
+!!!ejercicio:#ej-vuelta-cercana Casi una vuelta
+   El primer número de pasos, mayor que cero, tras el que la rotación de ángulo `α` deja todos los puntos a menos de `ε` de donde estaban (medido en el círculo: $0.99$ está a $0.01$ del $0$).
+
+   ~~~~ Julia live ejercicio
+   function casi_vuelve(α, ε)
+       return 0   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   casi_vuelve(1 // 7, 1 // 100) == 7
+   casi_vuelve(log10(2), 0.02) == 10
+   casi_vuelve(log10(2), 0.005) == 93
+   casi_vuelve((sqrt(5) - 1) / 2, 0.01) == 55
+   ~~~~
+
+   ~~~~ Julia solucion
+   function casi_vuelve(α, ε)
+       n = 1
+       while min(mod(n * α, 1), 1 - mod(n * α, 1)) >= ε
+           n += 1
+       end
+       return n
+   end
+   ~~~~
+
+!!!ejercicio:#ej-fibonacci Fibonacci
+   Los números de Fibonacci se parecen cada vez más a $\frac{\varphi^n}{\sqrt5}$, con $\varphi = \frac{1 + \sqrt5}{2}$. ¿Qué parte empieza por $1$? ¿Qué hay que comprobar de $\varphi$ para poder usar el teorema?
+
+!!!ejercicio:#ej-ultima La última cifra
+   La **última** cifra de $2^n$ se repite cada cuatro. ¿Por qué aquí sí? ¿Qué regla, y en qué conjunto, se está iterando?
+
+!!!ejercicio:#ej-dos Dos giros a la vez
+   Un punto en un cuadrado con los bordes pegados avanza $(\alpha, \beta)$ en cada paso. ¿Basta que $\alpha$ y $\beta$ sean irracionales para que su órbita sea densa? Prueba con $\beta = \alpha$. ¿Qué habría que pedir? (Mira qué ondas, $e^{2\pi i(kx + ly)}$, no se promedian.)
+
+## Referencias
+
+<div class="referencias" data-lecturas="katok1995,devaney2018"></div>

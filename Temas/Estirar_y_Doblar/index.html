@@ -1,0 +1,298 @@
+<meta charset="utf-8" lang="es"><script>libroLive = {folder: 'Julia/Librerias'};</script><script src="../../md/tema.js" markdeep="2"></script><plaintext>
+# Estirar y doblar
+
+Para hacer hojaldre se estira la masa, se dobla en tres y se vuelve a estirar. Seis veces. Salen $3^6 = 729$ capas, y nadie ha tenido que hacerlas de una en una. Dos granos de harina que al principio estaban pegados pueden acabar cada uno en una punta. Con esos dos gestos, y ninguno más, se fabrica el caos. Y también una figura con más detalle que una línea y menos que una superficie.
+
+## El problema
+
+!!!note: Qué forma tiene
+   Una regla estira, dobla y encoge una y otra vez. Los puntos no se escapan, no se paran y no se repiten. **¿Dónde se quedan? ¿Qué forma tiene ese sitio?**
+
+## La idea
+
+:::pieza henon
+
+Pulsa «Un buen sitio» y luego «Más cerca», o pulsa tú sobre las líneas. Donde se veía una línea hay varias. Amplía una, y también son varias. No se acaba nunca: es un hojaldre con infinitas capas, y con aire entre ellas a todas las escalas.
+
+!!!observacion: La idea
+   **Estirar** separa lo que estaba junto: ahí nace la sensibilidad. Pero si solo se estirase, todo se iría al infinito. **Doblar** lo devuelve, y junta lo que estaba lejos. Al repetir los dos gestos quedan capas de capas de capas.
+
+## Experimentar
+
+Michel Hénon buscaba en 1976 algo que hiciera lo mismo que las ecuaciones de Lorenz, pero mucho más fácil de calcular. Propuso [@henon1976]
+
+$$H(x, y) = (1 - a x^2 + y,\; b x), \qquad a = 1.4, \; b = 0.3 .$$
+
+!!!code: Pruébalo: un cuadrado se dobla
+   ~~~~ Julia live
+   include("Henon.jl")
+   using Printf
+
+   lado = range(-0.5, 0.5; length = 60)
+   cuadrado = [(x, y) for x in lado for y in lado]
+   dibujos = map(0:5) do n
+       nube = [iterar(henon(), p, n) for p in cuadrado]
+       scatter(first.(nube), last.(nube); markersize = 1, label = "",
+               markerstrokewidth = 0, xlims = (-1.5, 1.5),
+               ylims = (-0.6, 0.6), title = "paso $n",
+               titlefontsize = 9)
+   end
+   plot(dibujos...; layout = (2, 3), size = (660, 420))
+   ~~~~
+
+En unos pasos, el cuadrado es un hilo doblado y vuelto a doblar. ¿Cuánto ocupa? Para medirlo cubrimos el dibujo con cuadraditos de lado $\varepsilon$ y los contamos.
+
+!!!code: Pruébalo: contar cajas
+   Si fuera una línea, con cajas de la mitad harían falta el doble. Si fuera una superficie, cuatro veces más.
+
+   ~~~~ Julia live
+   nube = orbita(henon(), iterar(henon(), (0.1, 0.1), 100), 5_000_000)
+   global antes = 0
+   for k in 3:9
+       n = cajas(nube, 2.0^-k)
+       @printf("lado 1/%-4d %7d cajas", 2^k, n)
+       println(antes > 0 ? @sprintf("   (× %.2f)", n / antes) : "")
+       global antes = n
+   end
+   ~~~~
+
+Ni dos ni cuatro: unas $2.35$. ¿Qué clase de objeto es ese?
+
+## La teoría
+
+### El hojaldre
+
+Empezamos con una masa que se deja calcular. Es un cuadrado de lado $1$. Se estira al doble de largo, se corta por la mitad y se pone una mitad encima de la otra, cada una con grosor $g$:
+
+$$B(x, y) = \begin{cases} (2x,\; g y) & \text{si } x < \frac12 \\ (2x - 1,\; g y + 1 - g) & \text{si } x \ge \frac12 \end{cases}$$
+
+En horizontal hace lo mismo que la regla de doblar, así que es sensible. Si $g = \frac12$, las dos mitades llenan justo el cuadrado. Si $g < \frac12$, queda aire en medio.
+
+!!!def:#dimension Dimensión de cajas
+   Si para cubrir un conjunto con cuadrados de lado $\varepsilon$ hacen falta $N(\varepsilon)$, su **dimensión de cajas** es
+   $$D = \lim_{\varepsilon \to 0} \frac{\ln N(\varepsilon)}{\ln \frac1\varepsilon},$$
+   si el límite existe.
+
+Da $1$ para una curva suave y $2$ para una superficie. No tiene por qué dar un número entero.
+
+!!!teorema:#hojaldre-dim Las capas del hojaldre
+   Con $g < \frac12$, lo que queda del cuadrado tras infinitos pasos es un segmento por cada punto de un conjunto de Cantor, y su dimensión es
+   $$D = 1 + \frac{\ln 2}{\ln \frac1g} .$$
+
+!!!demo: Demostración
+   Tras $n$ pasos queda $B^n$ del cuadrado: $2^n$ franjas horizontales de lado a lado, de grosor $g^n$ y separadas por aire. Cada franja contiene dos de las siguientes. Lo que está en todas, en vertical, se construye como el conjunto de Cantor: de cada segmento quedan dos trozos, de longitud $g$ veces la suya.
+
+   Con cuadrados de lado $\varepsilon = g^n$ se cubre cada franja con unos $\frac1{g^n}$, así que $N(\varepsilon) \approx \frac{2^n}{g^n}$. Entonces
+   $$\frac{\ln N(\varepsilon)}{\ln \frac1\varepsilon} \approx \frac{n \ln 2 + n\ln\frac1g}{n \ln \frac1g} = 1 + \frac{\ln 2}{\ln\frac1g} .$$
+
+Con $g = \frac13$ sale $1.63$. Fíjate en qué números son: $\ln 2$ es el exponente de Lyapunov en la dirección en la que se estira, y $\ln\frac1g$, el de la dirección en la que se encoge, cambiado de signo. La dimensión es
+
+$$D = 1 + \frac{\lambda_1}{|\lambda_2|} .$$
+
+James Kaplan y James Yorke propusieron que esta fórmula vale para los atractores típicos del plano [@kaplan1979].
+
+### Doblar de verdad
+
+El hojaldre **corta**, y Hénon no: $H$ es continua, y además se puede deshacer. Su matriz de derivadas es $\begin{pmatrix} -2ax & 1 \\ b & 0 \end{pmatrix}$, con determinante $-b$: en cada paso, todas las áreas se multiplican por $0.3$. Lo que quede tiene área cero.
+
+Los dos exponentes suman, pues, $\ln 0.3 = -1.204$. Midiendo uno se sabe el otro.
+
+### La herradura
+
+¿Y si no tenemos la fórmula, sino solo un doblez cualquiera? Stephen Smale contaba que encontró la respuesta en las playas de Río de Janeiro. Toma un cuadrado, estíralo más del doble, hazlo más estrecho de la mitad, dóblalo como una herradura y ponlo encima del cuadrado de partida. Lo cruza en **dos franjas**.
+
+!!!teorema:#herradura La herradura de Smale
+   Supón que $f$ se puede deshacer y que hay en el cuadrado dos franjas verticales separadas, $V_0$ y $V_1$, que $f$ lleva en línea recta (estirando en horizontal y encogiendo en vertical) a dos franjas horizontales de lado a lado. Entonces los puntos cuya órbita entera, pasada y futura, se queda en $V_0 \cup V_1$ se corresponden uno a uno con las sucesiones de ceros y unos **sin principio ni fin**, y aplicar $f$ es correr la sucesión un sitio.
+
+!!!demo: Demostración
+   A cada punto se le asigna, para cada $k$ entero, en qué franja está $f^k(x)$.
+
+   Los puntos con $s_0, s_1, \dots, s_n$ dados forman una franja vertical. Con cada letra más queda dentro de la anterior, dividida por el factor con que se estira: al final, un solo segmento vertical. El **futuro** dice la posición horizontal, como en [Escribirlo con dos letras](../Escribirlo_con_Dos_Letras/index.html).
+
+   Los puntos con $s_{-1}, \dots, s_{-n}$ dados forman una franja horizontal, cada vez más fina: al final, un segmento horizontal. El **pasado** dice la posición vertical.
+
+   Un segmento vertical y uno horizontal se cortan en un punto, y solo en uno.
+
+De golpe, sin una sola cuenta: hay ciclos de todas las longitudes, órbitas densas y sensibilidad. Y basta con ver la figura: si en algún sitio de un sistema se dobla una herradura, hay caos dentro. Smale lo publicó en 1967 [@smale1967]. Los puntos de la herradura no tienen por qué **atraer** a los demás. Encontrar una demuestra que hay caos, no que se vaya a ver.
+
+## Verificar
+
+### Lo que la teoría predice
+
+!!!code: Pruébalo: la dimensión, de dos maneras
+   ~~~~ Julia live
+   # el hojaldre: muchos puntos y 40 pasos (doblar mata las órbitas largas)
+   masa = hojaldre(; grosor = 1 / 3)
+   capas = [iterar(masa, (rand(), rand()), 40) for _ in 1:1_000_000]
+   λ = exponentes_plano(masa, (0.1, 0.1); n = 30, antes = 0)
+   @printf("hojaldre: contando cajas %.3f, con exponentes %.3f\n",
+           dimension_cajas(capas, 3.0 .^ -(2:5)), 1 + λ[1] / abs(λ[2]))
+   μ = exponentes_plano(henon(), (0.1, 0.1))
+   @printf("Hénon:    contando cajas %.3f, con exponentes %.3f\n",
+           dimension_cajas(nube, 2.0 .^ -(4:9)), 1 + μ[1] / abs(μ[2]))
+   @printf("exponentes de Hénon: %.3f y %.3f; suman %.3f\n", μ..., sum(μ))
+   ~~~~
+
+Para el hojaldre, la fórmula exacta da $1.631$. Para Hénon los exponentes dan $1.26$ y las cajas algo menos. No es por falta de puntos: es que el límite se acerca despacio, y la pendiente cambia según el tamaño de las cajas que se usen. Con cajas más pequeñas sale algo mayor, y hacen falta cada vez más puntos para llenarlas. Contar cajas es mala manera de medir con pocos datos. Peter Grassberger e Itamar Procaccia propusieron contar **parejas** de puntos cercanos, que necesita muchos menos y mide algo parecido [@grassberger1983].
+
+### Romper una hipótesis: no encoger
+
+Con $g = \frac12$ el hojaldre no pierde masa.
+
+!!!code: Pruébalo: un hojaldre sin aire
+   ~~~~ Julia live
+   for g in (0.5, 0.45, 0.33, 0.2)
+       capas = [iterar(hojaldre(; grosor = g), (rand(), rand()), 40)
+                for _ in 1:1_000_000]
+       D = dimension_cajas(capas, g .^ (2:4))
+       @printf("g = %.2f: contando %.2f, fórmula %.2f\n", g, D,
+               1 + log(2) / log(1 / g))
+   end
+   ~~~~
+
+Con $0.45$ el recuento se pasa: el aire entre capas es tan fino que cajas de ese tamaño casi no lo ven. Con $\frac12$, dimensión $2$: lo llena todo. Sigue siendo caótico, pero **no hay atractor**: es como [el gato](../El_Gato_que_Vuelve/index.html), y todo vuelve. Para que quede una figura con huecos hace falta que se pierda algo.
+
+### Romper otra: no doblar
+
+!!!code: Pruébalo: solo estirar
+   ~~~~ Julia live
+   estira((x, y)) = (1 - 1.4x + y, 0.3x)      # x en vez de x²
+   for n in (0, 5, 20, 60)
+       x, y = iterar(estira, (0.1, 0.1), n)
+       @printf("paso %2d: sin doblar (%.3g, %.3g)", n, x, y)
+       @printf("   con doblez (%.3f, %.3f)\n",
+               iterar(henon(), (0.1, 0.1), n)...)
+   end
+   ~~~~
+
+El cuadrado de la $x$ era lo que doblaba. Sin él la regla es lineal, y una regla lineal no puede ser caótica y quedarse en su sitio: o se acerca a un punto, o se va, o da vueltas sin separar lo que estaba junto.
+
+## Resultados
+
+| Regla | Área por paso | Dimensión de lo que queda | ¿Caos? |
+|---|---|---|---|
+| hojaldre, $g = \frac12$ | se conserva | $2$ | sí, sin atractor |
+| hojaldre, $g < \frac12$ | $\times\, 2g$ | $1 + \dfrac{\ln 2}{\ln(1/g)}$ | sí |
+| Hénon | $\times\, 0.3$ | $\approx 1.26$, con los exponentes | es lo que se ve |
+| sin doblar | la que sea | un punto, o nada | no |
+
+(¿«Es lo que se ve»? Michael Benedicks y Lennart Carleson demostraron en 1991 que las aplicaciones de Hénon con $b$ muy pequeño tienen un atractor extraño para muchos valores de $a$ [@benedicks1991]. Para $1.4$ y $0.3$, los de siempre, que no haya escondido un ciclo atractor larguísimo sigue sin estar demostrado, que sepamos.)
+
+## De vuelta a la masa
+
+¿Dónde se quedan los puntos? En una figura de área cero que se dobla sobre sí misma sin cortarse nunca. En la dirección en la que se estira es una línea. En la otra, un polvo de Cantor. Su dimensión, $1.26$, no describe solo una forma: dice cuánto le gana el estirar al encoger.
+
+El atractor de Lorenz es parecido, en tres dimensiones: casi una superficie, con infinitas hojas pegadas. Tiene tres exponentes, $0.906$, $0$ y $-14.57$, y la fórmula, en tres dimensiones, es $2 + \frac{0.906}{14.57} \approx 2.06$. Por eso la regla de los máximos parecía una curva.
+
+## Más allá del hojaldre
+
+### Turbulencia
+
+En 1971 David Ruelle y Floris Takens propusieron que el agua turbulenta no es una suma de muchísimos ritmos, sino un atractor extraño: lo irregular saldría con pocas variables [@ruelle1971]. De ese artículo viene el nombre. La idea se confirmó en fluidos poco agitados. La turbulencia de un río es otra cosa, y sigue abierta.
+
+### Mezclar bien
+
+Estirar y doblar es también lo que se busca al amasar pan, al remover pintura o al fabricar un chip por el que pasan dos líquidos que se tienen que mezclar sin turbulencia. Se diseñan los canales para que doblen el flujo una y otra vez.
+
+## Qué ganamos
+
+!!!note: Lo que dio el experimento
+   Un número de cajas que crecía a un ritmo raro: ni el de una línea ni el de una superficie.
+
+!!!note: Lo que dio la teoría
+   - **Qué se necesita**: estirar, doblar y perder algo.
+   - **Una dimensión** que se calcula con los exponentes.
+   - **Una señal de caos** que se reconoce en un dibujo: la herradura.
+
+Si de este capítulo recuerdas una sola cosa, que sea esta: **el caos se fabrica estirando y doblando; estirar separa y doblar devuelve**.
+
+## Ejercicios
+
+!!!ejercicio:#ej-cajas Contar cajas
+   Cuántos cuadrados de una cuadrícula de lado `ε` (con una esquina en el origen) tienen dentro algún punto de la lista.
+
+   ~~~~ Julia live ejercicio
+   function contar_cajas(puntos, ε)
+       return 0   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   contar_cajas([(0.1, 0.1), (0.2, 0.3), (0.9, 0.1)], 0.5) == 2
+   contar_cajas([(0.1, 0.1), (0.2, 0.3), (0.9, 0.1)], 0.25) == 3
+   contar_cajas([(x, 0.05) for x in 0.005:0.01:1], 0.1) == 10
+   contar_cajas([(-0.1, 0.1), (0.1, 0.1)], 1) == 2
+   ~~~~
+
+   ~~~~ Julia solucion
+   function contar_cajas(puntos, ε)
+       ocupadas = Set{Tuple{Int, Int}}()
+       for (x, y) in puntos
+           push!(ocupadas, (floor(Int, x / ε), floor(Int, y / ε)))
+       end
+       return length(ocupadas)
+   end
+   ~~~~
+
+!!!ejercicio:#ej-deshacer-henon Deshacer Hénon
+   El punto del que viene `(u, v)` con la aplicación de Hénon.
+
+   ~~~~ Julia live ejercicio
+   function henon_atras((u, v); a = 1.4, b = 0.3)
+       return (0.0, 0.0)   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   all(henon_atras((1.0, 0.0)) .≈ (0, 0))
+   all(henon_atras((0.65, 0.15)) .≈ (0.5, 0))
+   all(henon_atras((1 - 1.4 * 0.04 + 0.7, 0.06)) .≈ (0.2, 0.7))
+   all(henon_atras((3.0, 2.0); a = 1, b = 2) .≈ (1, 3))
+   ~~~~
+
+   ~~~~ Julia solucion
+   function henon_atras((u, v); a = 1.4, b = 0.3)
+       x = v / b
+       return (x, u - 1 + a * x^2)
+   end
+   ~~~~
+
+!!!ejercicio:#ej-capas Cuántas capas
+   Doblando en `p` partes cada vez, ¿cuántas vueltas hacen falta para llegar al menos a `n` capas?
+
+   ~~~~ Julia live ejercicio
+   function vueltas_de_hojaldre(p, n)
+       return 0   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   vueltas_de_hojaldre(3, 729) == 6
+   vueltas_de_hojaldre(3, 730) == 7
+   vueltas_de_hojaldre(2, 1000) == 10
+   vueltas_de_hojaldre(4, 1) == 0
+   ~~~~
+
+   ~~~~ Julia solucion
+   function vueltas_de_hojaldre(p, n)
+       capas, vueltas = 1, 0
+       while capas < n
+           capas *= p
+           vueltas += 1
+       end
+       return vueltas
+   end
+   ~~~~
+
+!!!ejercicio:#ej-fijos-henon Los puntos fijos de Hénon
+   Calcula los dos puntos fijos de $H$ con los valores clásicos. Comprueba con los autovalores que los dos son sillas. ¿Cuál está en el atractor?
+
+!!!ejercicio:#ej-tres Doblar en tres
+   Escribe la regla de un hojaldre que estira al triple y apila tres capas de grosor $g$. ¿Qué dimensión tiene lo que queda? ¿Para qué $g$ sale lo mismo que con dos capas de grosor $\frac13$?
+
+!!!ejercicio:#ej-ciclos-herradura Los ciclos de la herradura
+   ¿Cuántos puntos de la herradura cumplen $f^n(x) = x$? Escribe las sucesiones de los ciclos de longitud $3$.
+
+## Referencias
+
+<div class="referencias" data-lecturas="devaney2018,strogatz2018"></div>

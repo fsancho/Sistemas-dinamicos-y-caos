@@ -1,0 +1,165 @@
+{
+ "descripcion": "El ÍNDICE del libro: partes y capítulos, en orden. La sección «Contenido» de la portada se genera desde aquí (herramientas/indice/indice.jl; en el panel, página «Contenido»).",
+ "partes": [
+  {
+   "titulo": "Introducción",
+   "banda": true,
+   "capitulos": [
+    {
+     "carpeta": "Introduccion",
+     "titulo": "Introducción",
+     "descripcion": "Dos cuentas casi iguales que acaban en sitios distintos: el libro entero en pequeño, qué te vas a encontrar, por qué está cada cosa y cómo leerlo",
+     "numerado": false
+    }
+   ]
+  },
+  {
+   "titulo": "Parte I · Repetir una regla",
+   "capitulos": [
+    {
+     "carpeta": "La_Tecla_del_Coseno",
+     "titulo": "La tecla del coseno",
+     "descripcion": "Pulsas la misma tecla una y otra vez y siempre acabas en el mismo número: órbitas, puntos fijos y cuándo atraen",
+     "numerado": true
+    },
+    {
+     "carpeta": "Pescar_un_Poco_Mas",
+     "titulo": "Pescar un poco más",
+     "descripcion": "Una cuota que se aguanta para siempre y otra, apenas mayor, que acaba con todo: bifurcaciones y puntos sin retorno",
+     "numerado": true
+    },
+    {
+     "carpeta": "Una_Poblacion_que_Salta",
+     "titulo": "Una población que salta",
+     "descripcion": "Un año muchos, al siguiente pocos: ciclos, duplicación del periodo y un número que sale en todas partes",
+     "numerado": true
+    }
+   ]
+  },
+  {
+   "titulo": "Parte II · Caos",
+   "capitulos": [
+    {
+     "carpeta": "Un_Decimal_de_Menos",
+     "titulo": "Un decimal de menos",
+     "descripcion": "Copiar mal la sexta cifra y perder el futuro: sensibilidad, exponente de Lyapunov y hasta cuándo se puede predecir",
+     "numerado": true
+    },
+    {
+     "carpeta": "Si_Hay_un_Ciclo_de_Tres",
+     "titulo": "Si hay un ciclo de tres",
+     "descripcion": "Con tres números que se persiguen aparecen ciclos de todas las longitudes: el teorema de Li y Yorke y el orden de Sharkovski",
+     "numerado": true
+    },
+    {
+     "carpeta": "Escribirlo_con_Dos_Letras",
+     "titulo": "Escribirlo con dos letras",
+     "descripcion": "Elige la lista de letras que quieras: hay un punto que la dibuja. Dinámica simbólica, conjugación y qué es el caos",
+     "numerado": true
+    }
+   ]
+  },
+  {
+   "titulo": "Parte III · A la larga",
+   "capitulos": [
+    {
+     "carpeta": "Donde_Pasa_el_Tiempo",
+     "titulo": "Dónde pasa el tiempo",
+     "descripcion": "No se sabe dónde estará, pero sí cuánto estará en cada sitio: densidades invariantes y el teorema ergódico",
+     "numerado": true
+    },
+    {
+     "carpeta": "Dar_Vueltas_sin_Repetir",
+     "titulo": "Dar vueltas sin repetir",
+     "descripcion": "¿Con qué cifra empiezan las potencias de dos? Rotaciones, densidad y reparto uniforme: no repetirse sin ser caótico",
+     "numerado": true
+    },
+    {
+     "carpeta": "El_Gato_que_Vuelve",
+     "titulo": "El gato que vuelve",
+     "descripcion": "Una foto que se estira y se corta hasta no reconocerla, y un día reaparece: recurrencia de Poincaré y mezcla",
+     "numerado": true
+    }
+   ]
+  },
+  {
+   "titulo": "Parte IV · El tiempo sin saltos",
+   "capitulos": [
+    {
+     "carpeta": "Un_Paso_Demasiado_Largo",
+     "titulo": "Un paso demasiado largo",
+     "descripcion": "El café que se enfría y el ordenador que lo hace hervir: ecuaciones diferenciales, Euler y Runge-Kutta",
+     "numerado": true
+    },
+    {
+     "carpeta": "Zorros_y_Conejos",
+     "titulo": "Zorros y conejos",
+     "descripcion": "Pescar menos y encontrar más tiburones: el plano de fases, los equilibrios y las medias de un ciclo",
+     "numerado": true
+    },
+    {
+     "carpeta": "Un_Latido_que_se_Sostiene",
+     "titulo": "Un latido que se sostiene",
+     "descripcion": "Empieces donde empieces, el mismo ritmo: ciclos límite, la bifurcación de Hopf y por qué en el plano no hay caos",
+     "numerado": true
+    }
+   ]
+  },
+  {
+   "titulo": "Parte V · El caos en el mundo",
+   "capitulos": [
+    {
+     "carpeta": "El_Tiempo_que_Hara",
+     "titulo": "El tiempo que hará",
+     "descripcion": "Por qué se predice el clima y no la lluvia del mes que viene: Lorenz, su atractor y el horizonte de predicción",
+     "numerado": true
+    },
+    {
+     "carpeta": "Estirar_y_Doblar",
+     "titulo": "Estirar y doblar",
+     "descripcion": "Separarse siempre sin irse a ninguna parte, como el hojaldre: Hénon, la herradura de Smale y atractores extraños",
+     "numerado": true
+    },
+    {
+     "carpeta": "Relojes_que_se_Ponen_de_Acuerdo",
+     "titulo": "Relojes que se ponen de acuerdo",
+     "descripcion": "Dos péndulos en la misma pared, mil luciérnagas en un árbol: sincronización y el modelo de Kuramoto",
+     "numerado": true
+    },
+    {
+     "carpeta": "Azar_o_Regla",
+     "titulo": "¿Azar o regla?",
+     "descripcion": "Dos listas de números, una sorteada y otra calculada: cómo distinguirlas mirando solo los datos",
+     "numerado": true
+    }
+   ]
+  },
+  {
+   "titulo": "Apéndices",
+   "banda": true,
+   "capitulos": [
+    {
+     "carpeta": "Matematicas_que_se_Usan",
+     "titulo": "Matemáticas que se usan",
+     "descripcion": "Derivadas, contracciones, matrices de dos por dos y medida: lo justo, con el sitio del libro en que hace falta",
+     "numerado": true,
+     "letra": "A"
+    },
+    {
+     "carpeta": "Simular_en_Julia",
+     "titulo": "Simular en Julia",
+     "descripcion": "Lo imprescindible de Julia para iterar, resolver y dibujar, y cómo no engañarse con los decimales",
+     "numerado": true,
+     "letra": "B"
+    },
+    {
+     "carpeta": "Mas_Alla_del_Caos",
+     "titulo": "Más allá",
+     "descripcion": "Tres cuerpos, islas entre el caos, controlar con empujones pequeños y por qué aparece el 4.669",
+     "numerado": true,
+     "letra": "C"
+    }
+   ]
+  }
+ ]
+}

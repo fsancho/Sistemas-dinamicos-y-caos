@@ -1,0 +1,35 @@
+# CITATION.cff — cómo citar este códice. Lo escribe «Aplicar la configuración del códice»
+# (herramientas/configuracion/aplicar.jl) desde libro.toml: no se edita a mano.
+cff-version: 1.2.0
+message: "Si usas este códice, cítalo así."
+type: software
+title: "Sistemas dinámicos y caos"
+authors:
+  - family-names: "Sancho Caparrini"
+    given-names: "Fernando"
+    affiliation: "Universidad de Sevilla"
+version: "2026"
+url: "https://fsancho.github.io/Sistemas-dinamicos-y-caos/"
+license:
+  - "CC-BY-NC-SA-4.0"
+  - "MIT"
+keywords:
+  - "sistemas dinámicos"
+  - "caos"
+  - "aplicación logística"
+  - "bifurcación"
+  - "Lorenz"
+  - "ecuaciones diferenciales"
+abstract: "Iterar primero, demostrar después"
+preferred-citation:
+  type: book
+  title: "Sistemas dinámicos y caos"
+  authors:
+    - family-names: "Sancho Caparrini"
+      given-names: "Fernando"
+      affiliation: "Universidad de Sevilla"
+  year: 2026
+  edition: "2026"
+  url: "https://fsancho.github.io/Sistemas-dinamicos-y-caos/"
+  languages:
+    - "es"

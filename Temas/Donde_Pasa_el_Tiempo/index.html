@@ -1,0 +1,308 @@
+<meta charset="utf-8" lang="es"><script>libroLive = {folder: 'Julia/Librerias'};</script><script src="../../md/tema.js" markdeep="2"></script><plaintext>
+# Dónde pasa el tiempo
+
+Nadie sabe si lloverá en Sevilla el 3 de agosto de dentro de cuarenta años. Pero cualquiera apostaría a que no. No saber qué pasará **un día** es compatible con saber mucho de lo que pasa **de media**. En este capítulo vemos que un sistema caótico, imposible de seguir a los treinta pasos, tiene estadísticas exactas, y que se pueden calcular sin simular nada.
+
+## El problema
+
+!!!note: Cuánto tiempo cerca del cero
+   La regla $4x(1-x)$ salta por todo el intervalo $[0, 1]$. **¿Qué parte del tiempo pasa por debajo de $0.1$?**
+
+Si visitara todos los sitios por igual, sería el $10$ %. Haz tu apuesta.
+
+## La idea
+
+:::pieza histograma
+
+El **área** de cada barra es la parte del tiempo pasada en ese trozo: todas juntas suman $1$. Pulsa en otro sitio para cambiar el comienzo, o en «Dejar correr». Los pasos de abajo no se parecen en nada de un comienzo a otro. Las barras de arriba, sí: siempre la misma forma de cuna, con mucho tiempo en los extremos.
+
+Con $r = 3.9$ la forma es otra, llena de picos, y también es la misma para todos los comienzos. Con $3.83$ quedan tres barras.
+
+!!!observacion: La idea
+   No preguntes dónde está **un** punto. Suelta un millón de puntos y mira cómo se reparten. Cada paso cambia el reparto, y hay uno que se queda **quieto** aunque todos los puntos se muevan. Una órbita larga dibuja ese.
+
+## Experimentar
+
+!!!code: Pruébalo: el tiempo de varios comienzos
+   ~~~~ Julia live
+   include("Densidad.jl")
+   using Printf, Random, Statistics
+
+   f = logistica(4)
+   println("  comienzo      pasos por debajo de 0.1")
+   println("              100      10 000    1 000 000")
+   for x0 in (0.3, 0.30001, 0.123, 0.9)
+       @printf("%9.5f %8.3f %10.4f %11.5f\n", x0,
+               (fraccion(f, x0, n, 0, 0.1) for n in (100, 10^4, 10^6))...)
+   end
+   ~~~~
+
+Con cien pasos, cada uno dice una cosa. Con un millón, todos dicen $0.205$: más del **doble** de lo que tocaría por igual. Ahora al revés: muchos puntos y pocos pasos.
+
+!!!code: Pruébalo: un millón de puntos a la vez
+   Empiezan repartidos por igual. ¿Qué parte está por debajo de $0.1$ tras cada paso?
+
+   ~~~~ Julia live
+   Random.seed!(1)
+   puntos = rand(1_000_000)
+   for n in 0:8
+       @printf("paso %d: %.4f\n", n, mean(puntos .<= 0.1))
+       puntos .= f.(puntos)
+   end
+   ~~~~
+
+El mismo $0.205$, y en cuatro o cinco pasos. La media en el tiempo de **un** punto coincide con la media de **muchos** en un instante. ¿Por qué? ¿Y qué número es ese?
+
+## La teoría
+
+### El reparto que no se mueve
+
+Repartir puntos es elegir el comienzo al azar. Un reparto se describe con su **densidad** $\rho$: la parte de los puntos que hay entre $a$ y $b$ es $\int_a^b \rho(x)\, dx$.
+
+!!!def:#invariante Reparto invariante
+   Un reparto es **invariante** para $f$ si, al elegir $x$ con ese reparto, $f(x)$ tiene el mismo.
+
+¿Cómo cambia una densidad en un paso? Los puntos que caen junto a $y$ vienen de los sitios $x$ con $f(x) = y$. Si allí la regla estira mucho, llegan más separados. Así que la densidad nueva es
+
+$$\rho_{\text{nueva}}(y) = \sum_{x\,:\,f(x) = y} \frac{\rho(x)}{|f'(x)|},$$
+
+y es invariante la que se queda igual.
+
+!!!teorema:#arcoseno Los repartos de la tienda y de la logística
+   Para la tienda es invariante el reparto **uniforme**, $\rho = 1$. Para la logística con $r = 4$ lo es
+   $$\rho(y) = \frac{1}{\pi \sqrt{y(1 - y)}} .$$
+
+!!!demo: Demostración
+   En la tienda, a cada $y$ se llega desde dos sitios, y en los dos la pendiente es $2$ en valor absoluto: $\frac12 + \frac12 = 1$.
+
+   Para la logística usamos la traducción $h(x) = \operatorname{sen}^2\left(\frac{\pi x}{2}\right)$ de [Escribirlo con dos letras](../Escribirlo_con_Dos_Letras/index.html). Si $X$ se elige con el reparto uniforme, $T(X)$ también es uniforme, así que $h(X)$ y $h(T(X)) = L(h(X))$ tienen el mismo reparto. Es decir, el de $h(X)$ es invariante para $L$. ¿Cuál es? La probabilidad de que $h(X) \le y$ es la de que $X \le h^{-1}(y) = \frac2\pi \operatorname{arcsen} \sqrt y$, que es ese mismo número. Su derivada es la densidad del enunciado.
+
+Entre $0$ y $0.1$ hay, pues, $\frac2\pi \operatorname{arcsen} \sqrt{0.1} = 0.2048$.
+
+### El tiempo de una órbita
+
+Falta lo más importante. Que un reparto no se mueva no dice que una órbita, **una** sola, lo siga. Para eso hace falta que el sistema no esté partido en trozos que no se hablan.
+
+!!!def:#ergodico Ergódico
+   Un reparto invariante es **ergódico** si no se puede partir el espacio en dos conjuntos, los dos con probabilidad positiva, de los que las órbitas no salen.
+
+!!!teorema:#birkhoff Teorema ergódico de Birkhoff
+   Si $\rho$ es invariante y ergódico, entonces para **casi todos** los comienzos y para cualquier cantidad $g$ con media finita,
+   $$\lim_{n \to \infty} \frac1n \sum_{k=0}^{n-1} g(f^k(x)) = \int g(x)\, \rho(x)\, dx .$$
+
+La media en el tiempo es la media en el espacio. «Casi todos» quiere decir que los comienzos que fallan tienen, todos juntos, probabilidad cero. La demostración general [@birkhoff1931] es fina y no la damos. Pero para nuestra regla se puede demostrar algo casi igual con lo que ya sabemos.
+
+!!!teorema:#frecuencias Las frecuencias de la tienda
+   Sea $J$ el intervalo de una palabra de $m$ letras, de longitud $\frac{1}{2^m}$. Si el comienzo se elige al azar, la probabilidad de que la parte del tiempo que pasa en $J$ durante $N$ pasos se aparte de $\frac{1}{2^m}$ más que $\varepsilon$ es menor que $\dfrac{2m}{N \varepsilon^2}$.
+
+!!!demo: Demostración
+   Sea $X_k = 1$ si en el paso $k$ se está en $J$, y $0$ si no. Como el reparto uniforme es invariante, cada $X_k$ vale $1$ con probabilidad $\frac{1}{2^m}$.
+
+   Además, $T^m$ lleva $J$ en línea recta sobre todo $[0, 1]$. Por eso, saber que un punto está en $J$ no dice **nada** de dónde estará $m$ pasos después: puede ser cualquier sitio, por igual. Lo mismo pasa con las demás palabras de $m$ letras, así que $X_k$ y $X_{k + j}$ son independientes si $j \ge m$.
+
+   La varianza de la suma $X_0 + \dots + X_{N-1}$ es la suma de las covarianzas de todas las parejas. Las que están a distancia $m$ o más valen cero. Quedan menos de $2mN$, y ninguna pasa de $1$. La varianza de la media es, pues, menor que $\frac{2m}{N}$, y la desigualdad de Chebyshev da el resultado.
+
+De aquí sale también que el reparto de la tienda es ergódico: si hubiera dos zonas de las que no se sale, el tiempo en algún $J$ dependería de la zona en que se empiece. Y traduciendo con $h$, lo es el de la logística. Ya se les puede aplicar el teorema de Birkhoff.
+
+Es la ley de los grandes números, sin dados. El caos hace el papel del azar: borra la memoria en $m$ pasos, y lo que no recuerda es como si se sorteara.
+
+### El exponente es una media
+
+El exponente de Lyapunov es la media en el tiempo de $\ln|f'(x)|$. El teorema de Birkhoff dice que es el mismo para casi todos los comienzos, y cuánto vale. Para la logística, con $x = \operatorname{sen}^2 \theta$, la pendiente es $4(1 - 2x) = 4\cos 2\theta$, y el reparto invariante es el de $\theta$ uniforme:
+
+$$\lambda = \int_0^1 \frac{\ln|4 - 8x|}{\pi\sqrt{x(1-x)}}\, dx = \ln 4 + \frac2\pi \int_0^{\pi/2} \ln |\cos 2\theta|\, d\theta = \ln 4 - \ln 2 = \ln 2 .$$
+
+## Verificar
+
+### Lo que la teoría predice
+
+!!!code: Pruébalo: la cuna, medida y calculada
+   ~~~~ Julia live
+   println("      trozo      medido   teoría")
+   for (a, b) in ((0, 0.1), (0.1, 0.4), (0.4, 0.6), (0.95, 1))
+       @printf("[%.2f, %.2f] %9.4f %8.4f\n", a, b,
+               fraccion(f, 0.3, 10^6, a, b), parte_en(a, b))
+   end
+   λ = media_temporal(x -> log(abs(4 - 8x)), f, 0.3, 10^6)
+   @printf("media de ln|f'|:  %.4f   y ln 2 = %.4f\n", λ, log(2))
+   @printf("media de x²:      %.4f   y 3/8  = %.4f\n",
+           media_temporal(x -> x^2, f, 0.3, 10^6), 3 / 8)
+   ~~~~
+
+### Cuando no hay fórmula
+
+Para $r = 3.9$ nadie conoce la densidad. Pero se puede calcular. Se parte $[0, 1]$ en cajas y se mira qué parte de cada una va a parar a cada otra. Sale una matriz, y el reparto invariante es el que esa matriz deja igual. Una regla sin azar, tratada como si saltara al azar entre cajas.
+
+!!!code: Pruébalo: el reparto, con una matriz
+   ~~~~ Julia live
+   g = logistica(3.9)
+   cajas = 200
+   xs = ((1:cajas) .- 0.5) ./ cajas
+   plot(xs, reparto_invariante(g, cajas); label = "con la matriz",
+        linewidth = 2, xlabel = "x", ylabel = "densidad", legend = :top)
+   orb = orbita(g, 0.3, 1_000_000)
+   medido = [count(x -> ceil(Int, x * cajas) == i, orb) for i in 1:cajas]
+   plot!(xs, medido ./ length(orb) .* cajas; label = "con una órbita",
+         color = :firebrick, linestyle = :dot, linewidth = 2)
+   ~~~~
+
+### Romper una hipótesis: los comienzos que no valen
+
+«Casi todos» no es «todos». Hay comienzos que no siguen el reparto, y sabemos cuáles: los puntos periódicos, por ejemplo.
+
+!!!code: Pruébalo: un comienzo especial
+   ~~~~ Julia live
+   for x0 in (0.75, 0.75 + 1e-15, 0.5)
+       @printf("desde %.16f: %.4f del tiempo por debajo de 0.1\n", x0,
+               fraccion(f, x0, 10^6, 0, 0.1))
+   end
+   ~~~~
+
+El $0.75$ se queda quieto y no visita nada. Y el $0.5$ va a $1$, luego a $0$, y ahí se queda. Son **densos**: los hay junto a cualquier número. Y a la vez son tan pocos que un número elegido al azar no será nunca uno de ellos. Un cambio de una mil billonésima devuelve la órbita al redil.
+
+### Romper otra: un sistema partido
+
+Si hay dos zonas de las que no se sale, la media depende de en cuál se empiece.
+
+!!!code: Pruébalo: dos mitades que no se hablan
+   ~~~~ Julia live
+   # la logística en la mitad izquierda, y otra copia en la derecha
+   partida(x) = x < 0.5 ? f(2x) / 2 : 0.5 + f(2x - 1) / 2
+   for x0 in (0.1, 0.2, 0.3, 0.6, 0.7, 0.8)
+       @printf("desde %.1f, la media es %.3f\n", x0,
+               media_temporal(identity, partida, x0, 100_000))
+   end
+   ~~~~
+
+El reparto conjunto es invariante, y no es ergódico. Birkhoff no se aplica. Cada mitad, por separado, sí lo cumple.
+
+## Resultados
+
+| Regla | Reparto que dibuja una órbita | $\lambda$ |
+|---|---|---|
+| doblar, tienda | uniforme | $\ln 2$ |
+| logística, $r = 4$ | $\dfrac{1}{\pi\sqrt{x(1-x)}}$ | $\ln 2$ |
+| logística, $r = 3.9$ | sin fórmula conocida; se calcula | $0.496$ |
+| logística, $r = 3.83$ | solo los tres puntos del ciclo | negativo |
+
+(Que $3.9$ sea caótico de verdad es lo que dicen las cuentas; demostrarlo para un $r$ concreto es muy difícil. Lo que sí se sabe es que los $r$ con un reparto continuo, como el de $4$, ocupan una longitud positiva [@jakobson1981].)
+
+## De vuelta al cero
+
+Por debajo de $0.1$ se pasa el $20.48$ % del tiempo. La regla lleva la zona de alrededor de $0.5$, que es ancha, a un trozo muy estrecho junto al $1$, y ese trozo va a parar junto al $0$. De ahí se sale despacio, porque cada paso solo multiplica por cuatro. Por eso los extremos están llenos.
+
+Lo de Sevilla es lo mismo. El **tiempo** es la órbita, y no se puede predecir más allá de un par de semanas. El **clima** es el reparto, y sí. Cuando se calcula el clima de dentro de cincuenta años no se intenta saber qué día lloverá, sino cómo cambia el reparto cuando cambia la regla.
+
+## Más allá del tiempo
+
+### Hacer medias con una órbita
+
+Si la media en el tiempo es la media en el espacio, se puede usar al revés: para calcular una integral difícil, se deja correr un sistema que tenga ese reparto y se hace la media. En física y en estadística se usa a diario, con sistemas que se fabrican para que su reparto sea el que interesa. Cuando la regla lleva un sorteo dentro, son las cadenas de Márkov.
+
+### La hipótesis de Boltzmann
+
+La palabra «ergódico» viene de los gases. En un litro de aire hay más de $10^{22}$ moléculas, y nadie va a seguirlas. Ludwig Boltzmann propuso calcular la presión como una media sobre todos los estados posibles, confiando en que el gas, con el tiempo, los recorre todos. Demostrar que un sistema de bolas que chocan es ergódico ha costado más de un siglo, y no está del todo acabado.
+
+## Qué ganamos
+
+!!!note: Lo que dio el experimento
+   Un número, $0.205$, que salía mirando un punto mucho tiempo o muchos puntos un momento.
+
+!!!note: Lo que dio la teoría
+   - **Una pregunta mejor.** No dónde está, sino cómo se reparte.
+   - **Una fórmula**, sin simular nada, cuando se puede traducir la regla.
+   - **Un motivo.** El caos olvida, y lo que olvida se promedia.
+
+Si de este capítulo recuerdas una sola cosa, que sea esta: **el caos hace imposible predecir un instante y fácil predecir las medias**.
+
+## Ejercicios
+
+!!!ejercicio:#ej-fraccion Contar el tiempo
+   Qué parte de los `n` primeros pasos (contando el comienzo) pasa la órbita de `x` entre `a` y `b`, extremos incluidos.
+
+   ~~~~ Julia live ejercicio
+   function tiempo_en(f, x, n, a, b)
+       return 0.0   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   tiempo_en(x -> mod(x + 1//4, 1), 0//1, 100, 0, 1//4) == 0.5
+   abs(tiempo_en(x -> 4x * (1 - x), 0.3, 200_000, 0, 0.5) - 0.5) < 0.01
+   abs(tiempo_en(x -> 4x * (1 - x), 0.3, 200_000, 0.9, 1) - 0.2048) < 0.01
+   tiempo_en(x -> x, 0.7, 10, 0, 0.5) == 0
+   tiempo_en(x -> 0, 1, 4, 0.5, 1) == 0.25
+   ~~~~
+
+   ~~~~ Julia solucion
+   function tiempo_en(f, x, n, a, b)
+       veces = 0
+       for _ in 1:n
+           a <= x <= b && (veces += 1)
+           x = f(x)
+       end
+       return veces / n
+   end
+   ~~~~
+
+!!!ejercicio:#ej-siguiente La densidad siguiente
+   Los puntos están repartidos con una densidad `ρ` (una función). Aplica un paso de $4x(1-x)$ y devuelve la densidad nueva en el punto `y`, menor que $1$. (Pista: a $y$ se llega desde $\frac{1 \pm \sqrt{1 - y}}{2}$.)
+
+   ~~~~ Julia live ejercicio
+   function siguiente(ρ, y)
+       return 0.0   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   siguiente(x -> 1, 0.75) ≈ 1
+   siguiente(x -> 1, 0) ≈ 0.5
+   siguiente(x -> 2x, 0.36) ≈ 0.625
+   siguiente(x -> 1 / sqrt(x * (1 - x)), 0.3) ≈ 1 / sqrt(0.21)
+   ~~~~
+
+   ~~~~ Julia solucion
+   function siguiente(ρ, y)
+       s = sqrt(1 - y)
+       return (ρ((1 - s) / 2) + ρ((1 + s) / 2)) / (4s)
+   end
+   ~~~~
+
+!!!ejercicio:#ej-integral Una integral, siguiendo una órbita
+   Usa el teorema ergódico para calcular $\dfrac1\pi \displaystyle\int_0^1 \frac{g(x)}{\sqrt{x(1-x)}}\, dx$ sin hacer ninguna integral, con un error menor que una centésima.
+
+   ~~~~ Julia live ejercicio
+   function integral(g)
+       return 0.0   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   abs(integral(x -> x) - 0.5) < 0.01
+   abs(integral(x -> x^2) - 0.375) < 0.01
+   abs(integral(x -> cos(2π * x)) - 0.3042) < 0.01
+   ~~~~
+
+   ~~~~ Julia solucion
+   function integral(g)
+       x, suma = 0.3, 0.0
+       for _ in 1:1_000_000
+           suma += g(x)
+           x = 4x * (1 - x)
+       end
+       return suma / 1_000_000
+   end
+   ~~~~
+
+!!!ejercicio:#ej-doblar-uniforme Otra que no se mueve
+   Comprueba con la fórmula de la densidad nueva que el reparto uniforme es invariante para $x \mapsto kx \bmod 1$, con $k$ entero mayor que $1$. ¿Cuál es su exponente?
+
+!!!ejercicio:#ej-varios Muchos repartos invariantes
+   La logística con $r = 4$ tiene infinitos repartos invariantes. Describe tres distintos del de la cuna. ¿Por qué no se ven al simular?
+
+!!!ejercicio:#ej-normal Números normales
+   En una órbita de la regla $10x \bmod 1$, ¿qué parte del tiempo se está entre $0.7$ y $0.8$, para casi todos los comienzos? ¿Qué dice eso de las cifras decimales de un número elegido al azar? ¿Se sabe si le pasa a $\pi$?
+
+## Referencias
+
+<div class="referencias" data-lecturas="devaney2018,katok1995"></div>

@@ -1,0 +1,314 @@
+<meta charset="utf-8" lang="es"><script>libroLive = {folder: 'Julia/Librerias'};</script><script src="../../md/tema.js" markdeep="2"></script><plaintext>
+# Un latido que se sostiene
+
+Te dan un susto, el corazón se acelera, y a los pocos minutos late como antes. No como **quedó** tras el susto: como antes. Un péndulo no hace eso: si lo empujas, oscila más y luego se va parando. Los zorros y los conejos tampoco: si les cambias el número, empiezan otro ciclo distinto y ya no vuelven. ¿Qué tiene un corazón que no tengan ellos?
+
+## El problema
+
+!!!note: Volver al ritmo
+   Algo oscila, y si se le da un golpe recupera por sí solo **el mismo ritmo y la misma amplitud**, sin que nadie se la marque. **¿Qué tiene que haber en sus ecuaciones?**
+
+## La idea
+
+:::pieza latido
+
+Pulsa «En marcha», luego «Casi parado», y mira cómo crece. Después, «Un golpe», o pulsa en cualquier sitio del plano. Desde dentro o desde fuera se acaba en la **misma** curva. Sube $\mu$ y la onda se vuelve cuadrada: largas esperas y saltos bruscos. Con $\mu$ negativo, pulsa «Casi parado» y verás que se para. Pero si le das «Un golpe», se escapa: el ciclo sigue ahí, y ahora repele.
+
+!!!observacion: La idea
+   Hay que **empujar cuando la oscilación es pequeña y frenar cuando es grande**. En medio hay una amplitud en la que lo que se gana en cada vuelta es justo lo que se pierde. Un ritmo así no recuerda cómo empezó, y gasta energía para mantenerse.
+
+## Experimentar
+
+En los años veinte las radios usaban circuitos con válvulas. Balthasar van der Pol, ingeniero en Philips, escribió para ellos la ecuación
+
+$$x'' - \mu\,(1 - x^2)\, x' + x = 0 .$$
+
+Sin el término del medio es un muelle. El término del medio es un rozamiento que cambia de signo: si $|x| < 1$, en vez de frenar, empuja. Como sistema de dos variables, $x' = y$, $y' = \mu(1 - x^2)y - x$.
+
+!!!code: Pruébalo: se olvida del comienzo
+   ~~~~ Julia live
+   include("Latido.jl")
+   using Printf
+
+   for p0 in ((0.01, 0.0), (1.0, 0.0), (4.0, 0.0), (0.0, -6.0))
+       altura, periodo = ritmo(vanderpol(1), p0)
+       @printf("desde (%5.2f, %4.1f): altura %.4f, periodo %.4f\n",
+               p0..., altura, periodo)
+   end
+   ~~~~
+
+Y según $\mu$:
+
+!!!code: Pruébalo: la altura y el periodo, según μ
+   ~~~~ Julia live
+   for μ in (0.1, 0.5, 1, 2, 5, 10, 20)
+       altura, periodo = ritmo(vanderpol(μ), (1.0, 0.0); h = 0.002)
+       @printf("μ = %4.1f: altura %.4f, periodo %7.3f\n",
+               μ, altura, periodo)
+   end
+   ~~~~
+
+La altura es siempre casi $2$, y el periodo crece. ¿Por qué $2$? ¿Y cuánto crece el periodo?
+
+## La teoría
+
+### Un ciclo que atrae
+
+!!!def:#ciclo-limite Ciclo límite
+   Un **ciclo límite** es una solución periódica **aislada**: no hay otras cerca. Es **estable** si las soluciones que empiezan cerca se le acercan en espiral.
+
+Las vueltas de los zorros y los conejos no son ciclos límite: están pegadas unas a otras. En el plano hay un teorema muy fuerte para encontrar ciclos.
+
+!!!teorema:#pb Teorema de Poincaré–Bendixson
+   Si una solución de una ecuación en el plano no sale nunca de una región acotada y no se acerca a ningún equilibrio, entonces es periódica o se acerca a una solución periódica.
+
+La demostración completa necesita cuidado y no la damos; la idea se entiende. Una curva cerrada separa el plano en un dentro y un fuera, y las trayectorias no se cruzan. Si una solución vuelve a pasar cerca de donde estuvo, ya no puede hacerlo por cualquier lado: el trozo recorrido la encierra. Solo puede ir apretándose, en espiral, contra algo cerrado. De ahí sale algo que nos va a importar:
+
+!!!observacion: En el plano no hay caos
+   Una solución acotada de una ecuación en el plano acaba en un equilibrio, en un ciclo o en unos cuantos equilibrios unidos por trayectorias. Nada más. Para tener caos con ecuaciones hacen falta al menos **tres** variables.
+
+El oscilador de van der Pol tiene un solo equilibrio, el origen, con traza $\mu$ y determinante $1$: si $\mu > 0$, repele. Y desde lejos, donde $|x| > 1$ casi todo el tiempo, se vuelve hacia dentro. Alfred Liénard demostró en 1928 que, en una familia de ecuaciones que incluye esta, hay un ciclo límite, uno solo, y es estable.
+
+### Por qué la altura es 2
+
+!!!teorema:#dos La altura del ciclo
+   Para $\mu$ pequeño, el ciclo de van der Pol se parece a $x = A \cos t$, con $A \to 2$ cuando $\mu \to 0$.
+
+!!!demo: Idea de la demostración
+   La energía $E = \frac{x^2 + y^2}{2}$ cambia con velocidad $E' = xy + y\left(\mu(1 - x^2)y - x\right) = \mu(1 - x^2)\,y^2$. En un ciclo tiene que quedar igual tras una vuelta. Con $\mu$ pequeño, la vuelta es casi la del muelle: $x = A\cos t$, $y = -A \operatorname{sen} t$. Lo ganado es, casi,
+   $$\mu \int_0^{2\pi} (1 - A^2 \cos^2 t)\, A^2 \operatorname{sen}^2 t\; dt = \mu\pi A^2 \left(1 - \frac{A^2}{4}\right) .$$
+   Con $A < 2$ se gana, con $A > 2$ se pierde, y con $A = 2$ se queda igual. Es la idea del principio, en una fórmula.
+
+### Por qué el periodo crece
+
+Con $\mu$ grande hay dos velocidades muy distintas. Casi todo el tiempo la aceleración es pequeña comparada con el rozamiento, así que $\mu(1 - x^2)\,y \approx x$. Como $y = \frac{dx}{dt}$, se puede despejar el tiempo:
+
+$$dt \approx \mu\, \frac{1 - x^2}{x}\, dx .$$
+
+El punto baja despacio desde $x = 2$ hasta $x = 1$. Allí el rozamiento se anula, no hay nada que lo sujete, y salta en un momento a $-2$. Y otra vez. El periodo es, casi, el de las dos bajadas:
+
+$$2 \mu \int_1^2 \left(x - \frac1x\right) dx = (3 - 2 \ln 2)\, \mu \approx 1.614\, \mu .$$
+
+Van der Pol las llamó **oscilaciones de relajación** [@vanderpol1926]: se carga despacio y se descarga de golpe, como una cisterna.
+
+### Cómo nace un ciclo
+
+!!!teorema:#hopf Un ciclo que nace
+   Para el sistema que gira a velocidad $1$ y cuyo radio cumple $r' = r(\mu - r^2)$: si $\mu \le 0$, todo cae al origen. Si $\mu > 0$, el origen repele y hay un ciclo límite estable, el círculo de radio $\sqrt\mu$.
+
+!!!demo: Demostración
+   El radio cumple una ecuación en la recta, y esas las conocemos por [Un paso demasiado largo](../Un_Paso_Demasiado_Largo/index.html). Sus equilibrios son $0$ y, si $\mu > 0$, $\sqrt\mu$. La derivada de $r(\mu - r^2)$ es $\mu$ en el primero y $-2\mu$ en el segundo. Si $\mu \le 0$ y $r > 0$, el radio siempre baja, y no hay otro sitio donde parar que el cero.
+
+Lo notable es que **casi siempre es así**. Cuando un equilibrio del plano pasa de atraer en espiral a repeler, nace en él un ciclo con un radio que crece como la raíz del parámetro, o bien muere uno que lo rodeaba. Es la **bifurcación de Hopf** [@marsden1976], y es como empiezan muchas oscilaciones que nadie quería: un puente que se pone a oscilar, un avión cuyas alas vibran.
+
+### Cuándo no puede haber ciclos
+
+!!!teorema:#bendixson Criterio de Bendixson
+   Si la **divergencia** $\dfrac{\partial x'}{\partial x} + \dfrac{\partial y'}{\partial y}$ tiene siempre el mismo signo y no se anula en una región sin agujeros, dentro de ella no hay ciclos.
+
+!!!demo: Demostración
+   Si hubiera un ciclo $C$, por el teorema de Green la integral de la divergencia en su interior sería la cantidad de flujo que atraviesa $C$. Pero las flechas son tangentes a $C$: no lo atraviesa nada, y la integral es cero. No puede serlo si la divergencia no cambia de signo.
+
+Dicho con áreas: una mancha encerrada en un ciclo se queda dentro y no puede ni crecer ni encoger. La divergencia de van der Pol es $\mu(1 - x^2)$: cambia de signo en $|x| = 1$. Todo ciclo tiene que asomarse más allá.
+
+## Verificar
+
+### Lo que la teoría predice
+
+!!!code: Pruébalo: el periodo, contra la fórmula
+   ~~~~ Julia live
+   println("   μ    periodo   1.614 μ   la fórmula se queda corta en")
+   for (μ, h) in ((10, 0.002), (40, 0.001), (160, 0.0004))
+       _, periodo = ritmo(vanderpol(μ), (2.0, 0.0);
+                          antes = 2μ, T = 6μ, h)
+       aprox = (3 - 2log(2)) * μ
+       @printf("%4d %10.2f %9.2f %12.1f %%\n", μ, periodo, aprox,
+               100 * (1 - aprox / periodo))
+   end
+   ~~~~
+
+La fórmula acierta cada vez más, pero despacio: falta el tiempo que cuesta despegarse en $x = 1$.
+
+!!!code: Pruébalo: el nacimiento de un ciclo
+   ~~~~ Julia live
+   for μ in (-0.1, 0.01, 0.04, 0.16, 0.64)
+       r1 = ritmo(nacimiento(μ), (0.5, 0.0); antes = 800)[1]
+       r2 = ritmo(vanderpol(μ), (0.5, 0.0); antes = 1500)[1]
+       @printf("μ = %5.2f:  radio %.4f, √μ = %.4f   van der Pol: %.4f\n",
+               μ, r1, sqrt(max(μ, 0)), r2)
+   end
+   ~~~~
+
+Van der Pol no nace pequeño: pasa de golpe de nada a altura $2$. Es un caso especial. Con $\mu = 0$ su freno desaparece del todo, incluida la parte que no es lineal, y todas las amplitudes son posibles a la vez. En una bifurcación de Hopf corriente, el freno sigue ahí.
+
+### Romper una hipótesis: un rozamiento que no cambia de signo
+
+!!!code: Pruébalo: un muelle con rozamiento constante
+   ~~~~ Julia live
+   muelle(c) = ((x, y),) -> (y, -c * y - x)
+   for c in (0.1, 0, -0.1)
+       alturas = [maximum(first.(seguir(muelle(c),
+                          llegar(muelle(c), (1.0, 0.0), t), 7)))
+                  for t in (0, 20, 40)]
+       @printf("rozamiento %4.1f: altura %.3f, luego %.3f, luego %.3f\n",
+               c, alturas...)
+   end
+   ~~~~
+
+O se para, o crece sin fin, o se queda en la que le des. La divergencia es $-c$, y el criterio de Bendixson prohíbe los ciclos si $c \ne 0$. Ninguna ecuación **lineal** puede sostener un latido.
+
+### Romper otra: una variable más
+
+Si al oscilador se le empuja desde fuera con otro ritmo, el tiempo cuenta como tercera variable, y Poincaré–Bendixson ya no dice nada.
+
+!!!code: Pruébalo: un latido empujado
+   Los tiempos entre un latido y el siguiente.
+
+   ~~~~ Julia live
+   # la tercera variable, s, es el reloj del empujón
+   empujado(F, ω) = ((x, y, s),) ->
+       (y, 5 * (1 - x^2) * y - x + F * cos(s), ω)
+   for (F, ω) in ((0, 1), (5, 2.466), (5, 2.45))
+       p = llegar(empujado(F, ω), (1.0, 0.0, 0.0), 200; h = 0.002)
+       xs = first.(seguir(empujado(F, ω), p, 120; h = 0.002))
+       esperas = diff(subidas(xs, 0.002, 0))
+       @printf("F = %d, ω = %.3f:", F, ω)
+       foreach(e -> @printf("%7.2f", e), esperas[1:8])
+       println()
+   end
+   ~~~~
+
+Sin empujón, un reloj. Con $\omega = 2.45$, el latido se acomoda: uno por cada cuatro empujones, siempre igual. Con $\omega = 2.466$, que es casi lo mismo, no hay dos esperas iguales. En 1927 van der Pol y Jan van der Mark oyeron en el auricular de un circuito así «un ruido irregular» entre un tono y otro, y lo anotaron como un fenómeno secundario. Se tardó décadas en entender que era caos.
+
+## Resultados
+
+| | Muelle, zorros y conejos | Van der Pol |
+|---|---|---|
+| Ciclos | uno por cada comienzo | uno solo |
+| Tras un golpe | otro ciclo | el mismo |
+| Si se tocan las ecuaciones | se rompe | aguanta |
+| Energía | se conserva | entra y sale |
+
+| $\mu$ | Altura | Periodo |
+|---|---|---|
+| pequeño | $2$ | $2\pi$ |
+| grande | $2$ | $\approx 1.614\,\mu$ |
+
+## De vuelta al latido
+
+En 1928, van der Pol y van der Mark presentaron un modelo eléctrico del corazón hecho con tres de estos osciladores: uno para el marcapasos natural, otro para las aurículas y otro para los ventrículos [@vanderpol1928]. Con él reproducían arritmias conocidas, debilitando la conexión entre los dos últimos.
+
+El corazón de verdad es muchísimo más complicado, pero la respuesta a nuestra pregunta es la misma: las células del marcapasos se cargan despacio y se descargan de golpe, con una energía que ponen ellas. No recuerdan el susto. Tienen un ciclo límite.
+
+## Más allá del latido
+
+### Relojes
+
+Un reloj de péndulo tampoco es un péndulo. Las pesas le dan un empujón en cada vuelta, y el rozamiento lo frena. Si fuera solo un péndulo, su marcha dependería de cómo lo pusiste en marcha.
+
+### Cuántos ciclos puede haber
+
+Si $x'$ e $y'$ son polinomios de grado $n$, ¿cuántos ciclos límite puede haber como mucho? Lo preguntó David Hilbert en 1900, en el número dieciséis de su lista. Ni siquiera para grado $2$ se sabe si hay un máximo. Se conocen ejemplos con cuatro.
+
+## Qué ganamos
+
+!!!note: Lo que dio el experimento
+   Una altura de $2$ que no cambiaba y un periodo que crecía.
+
+!!!note: Lo que dio la teoría
+   - **De dónde sale el 2**: es donde se equilibran el empujón y el freno.
+   - **Cómo empieza una oscilación**, y por qué suele empezar así.
+   - **Un límite**: en el plano, equilibrios y ciclos. Para algo más raro, hay que salir del plano.
+
+Si de este capítulo recuerdas una sola cosa, que sea esta: **un ritmo que se recupera por sí mismo empuja cuando la oscilación es pequeña y frena cuando es grande**.
+
+## Ejercicios
+
+!!!ejercicio:#ej-altura Medir la altura
+   En una lista `xs` con los valores de una oscilación, muchas vueltas seguidas, devuelve los **picos**: los valores mayores que el anterior y que el siguiente.
+
+   ~~~~ Julia live ejercicio
+   function picos(xs)
+       return Float64[]   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   picos([0, 1, 0, 2, 1, 3, 0]) == [1, 2, 3]
+   isempty(picos([1, 2, 3, 4]))
+   length(picos(sin.(0:0.1:20))) == 3
+   picos([5, 1, 5]) == []
+   isempty(picos([0, 2, 2, 0]))
+   ~~~~
+
+   ~~~~ Julia solucion
+   function picos(xs)
+       return [xs[i] for i in 2:(length(xs) - 1)
+               if xs[i - 1] < xs[i] > xs[i + 1]]
+   end
+   ~~~~
+
+!!!ejercicio:#ej-energia Lo que se gana en una vuelta
+   Para $x = A\cos t$, calcula numéricamente $\displaystyle\int_0^{2\pi} g(x)\, A^2 \operatorname{sen}^2 t\; dt$, donde `g` es el empujón (en van der Pol, `g(x) = 1 - x^2`).
+
+   ~~~~ Julia live ejercicio
+   function ganancia(g, A)
+       return 0.0   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   abs(ganancia(x -> 1 - x^2, 2)) < 1e-3
+   abs(ganancia(x -> 1 - x^2, 1) - 3π / 4) < 1e-2
+   abs(ganancia(x -> 1, 1) - π) < 1e-2
+   abs(ganancia(x -> 1, 2) - 4π) < 1e-2
+   ganancia(x -> 1 - x^4, 1.8) < 0
+   ~~~~
+
+   ~~~~ Julia solucion
+   function ganancia(g, A)
+       n = 10_000
+       dt = 2π / n
+       return sum(g(A * cos(k * dt)) * (A * sin(k * dt))^2 * dt for k in 1:n)
+   end
+   ~~~~
+
+!!!ejercicio:#ej-otro-freno Otro freno
+   Con el ejercicio anterior, halla la altura del ciclo cuando el empujón es una función `g` decreciente en $|x|$, para $\mu$ pequeño: la `A` entre $0.1$ y $10$ con ganancia cero, con tres decimales.
+
+   ~~~~ Julia live ejercicio
+   function altura_del_ciclo(g)
+       return 0.0   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   abs(altura_del_ciclo(x -> 1 - x^2) - 2) < 1e-3
+   abs(altura_del_ciclo(x -> 4 - x^2) - 4) < 1e-3
+   abs(altura_del_ciclo(x -> 1 - x^4) - 8^(1/4)) < 1e-3
+   ~~~~
+
+   ~~~~ Julia solucion
+   function altura_del_ciclo(g)
+       gana(A) = sum(g(A * cos(t)) * sin(t)^2 for t in range(0, 2π; length = 2001))
+       a, b = 0.1, 10.0
+       while b - a > 1e-6
+           m = (a + b) / 2
+           gana(m) > 0 ? (a = m) : (b = m)
+       end
+       return a
+   end
+   ~~~~
+
+!!!ejercicio:#ej-bendixson-zorros Zorros, conejos y Bendixson
+   Con sitio limitado, los zorros y los conejos no tienen ciclos. La divergencia cambia de signo, así que el criterio no se puede usar directamente. Multiplica el campo por $\frac{1}{xy}$ (las trayectorias no cambian, solo la velocidad) y vuelve a mirar. Es el truco de Henri Dulac.
+
+!!!ejercicio:#ej-hopf Encontrar una Hopf
+   En $x' = y$, $y' = -x + \mu y - y^3$, ¿para qué $\mu$ cambia el equilibrio de atraer a repeler? Calcula, con el método de la energía, la altura del ciclo que nace.
+
+!!!ejercicio:#ej-regla-plano Reglas en el plano
+   Poincaré–Bendixson habla de ecuaciones. ¿Por qué no se aplica a una regla $(x, y) \mapsto f(x, y)$ que va a saltos? Busca en los capítulos anteriores una en el plano que sea caótica.
+
+## Referencias
+
+<div class="referencias" data-lecturas="strogatz2018,hirsch2013"></div>

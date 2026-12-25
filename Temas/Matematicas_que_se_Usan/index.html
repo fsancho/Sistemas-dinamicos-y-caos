@@ -1,0 +1,76 @@
+<meta charset="utf-8" lang="es"><script>libroLive = {folder: 'Julia/Librerias'};</script><script src="../../md/tema.js" markdeep="2"></script><plaintext>
+# Matemáticas que se usan
+
+Este apéndice reúne lo que el libro da por sabido, con lo justo para seguirlo y el sitio donde hace falta. No es para leerlo seguido.
+
+## La derivada, como factor
+
+La derivada de $f$ en $x$ dice cuánto se estira la regla allí: si dos puntos próximos están a distancia $\delta$, sus imágenes estarán a distancia, casi, $|f'(x)|\, \delta$. Es la única lectura de la derivada que hace falta en la primera mitad del libro.
+
+**Teorema del valor medio.** Si $f$ es derivable, $f(x) - f(y) = f'(c)(x - y)$ para algún $c$ entre $x$ e $y$. Sirve para pasar de «la derivada es menor que $0.9$, en valor absoluto, en todas partes» a «cada paso acerca los puntos por lo menos un diez por ciento».
+
+**Regla de la cadena, al iterar.** La derivada de $f^n$ en $x$ es el producto de las derivadas por el camino:
+
+$$(f^n)'(x) = f'(x)\, f'(f(x)) \cdots f'(f^{n-1}(x)) .$$
+
+Se usa en: [La tecla del coseno](../La_Tecla_del_Coseno/index.html), [Una población que salta](../Una_Poblacion_que_Salta/index.html) y [Un decimal de menos](../Un_Decimal_de_Menos/index.html).
+
+**Taylor.** Cerca de un punto, $f(x + h) = f(x) + f'(x)h + \frac{f''(c)}{2}h^2$. El último término es el error de avanzar en línea recta: es todo lo que hace falta para medir el método de Euler, en [Un paso demasiado largo](../Un_Paso_Demasiado_Largo/index.html).
+
+## Sucesiones que se aprietan
+
+**Serie geométrica.** Si $|q| < 1$, $1 + q + q^2 + \dots = \frac{1}{1 - q}$, y la suma de los primeros $n$ términos es $\frac{1 - q^n}{1 - q}$.
+
+**Sucesiones de Cauchy.** Si los términos de una sucesión de números acaban estando tan cerca unos de otros como se quiera, la sucesión tiene límite. Permite demostrar que algo llega a un sitio **sin saber a cuál**. Es lo que falta en los números racionales, y vale también para funciones continuas con la distancia máxima entre ellas.
+
+**Contracción.** Una regla que multiplica todas las distancias, como mucho, por un número fijo menor que $1$ tiene un punto fijo, uno solo, y todas las órbitas van a él. Se demuestra en [La tecla del coseno](../La_Tecla_del_Coseno/index.html).
+
+## Funciones continuas
+
+**Teorema de los valores intermedios.** Si $f$ es continua y pasa de estar por debajo de un valor a estar por encima, en algún punto lo toma. De ahí sale que, si $f$ lleva un intervalo a uno que lo **cubre**, tiene en él un punto fijo. Es casi la única herramienta de [Si hay un ciclo de tres](../Si_Hay_un_Ciclo_de_Tres/index.html).
+
+**Intervalos encajados.** Si cada intervalo cerrado está dentro del anterior y sus longitudes tienden a cero, hay un punto, y solo uno, que está en todos. Así se fabrica un punto con el futuro que se quiera, en [Escribirlo con dos letras](../Escribirlo_con_Dos_Letras/index.html).
+
+**Denso.** Un conjunto es denso si hay puntos suyos en todos los intervalos, por pequeños que sean. Los racionales lo son. Denso no quiere decir «muchos».
+
+## Logaritmos
+
+Un logaritmo convierte multiplicar en sumar. Si algo se multiplica por el mismo número en cada paso, su logaritmo crece en línea recta, y la pendiente es el logaritmo de ese número.
+
+El tiempo que tarda un error $\delta$ en crecer hasta $\Delta$, si se multiplica por $e^\lambda$ en cada paso, es $\frac1\lambda \ln\frac\Delta\delta$. Sale en [Un decimal de menos](../Un_Decimal_de_Menos/index.html) y, con ecuaciones, en [El tiempo que hará](../El_Tiempo_que_Hara/index.html).
+
+## Medir conjuntos
+
+**Medida cero.** Un conjunto de números tiene medida cero si se puede cubrir con intervalos cuya longitud **total** sea tan pequeña como se quiera. Cualquier lista de números la tiene: al primero se le da un intervalo de longitud $\frac\varepsilon2$, al segundo uno de $\frac\varepsilon4$, y así.
+
+**Casi todos** quiere decir todos, menos un conjunto de medida cero. Los racionales son densos y tienen medida cero: por eso un conjunto puede estar en todas partes y no tocarse nunca al azar.
+
+**El conjunto de Cantor** se obtiene al quitar a un intervalo el tercio central, y luego a cada trozo el suyo, y así siempre. Lo que queda tiene medida cero y, sin embargo, tantos puntos como el intervalo entero.
+
+Se usa en: [Dónde pasa el tiempo](../Donde_Pasa_el_Tiempo/index.html), [El gato que vuelve](../El_Gato_que_Vuelve/index.html) y [Estirar y doblar](../Estirar_y_Doblar/index.html).
+
+## Un poco de probabilidad
+
+La **media** de una suma es la suma de las medias. La **varianza** mide la dispersión: la media de los cuadrados de las distancias a la media. Si dos cantidades son independientes, la varianza de su suma es la suma de las varianzas. Si no lo son, hay que añadir las **covarianzas**: la de $X$ e $Y$ es la media de $XY$ menos el producto de las medias, y vale cero si son independientes. La varianza de una suma es la suma de las covarianzas de todas las parejas, contando cada cantidad consigo misma.
+
+**Desigualdad de Chebyshev.** La probabilidad de que una cantidad con varianza $v$ se aparte de su media más de $\varepsilon$ es, como mucho, $\frac{v}{\varepsilon^2}$. Con ella se demuestra la ley de los grandes números, y también la de las órbitas en [Dónde pasa el tiempo](../Donde_Pasa_el_Tiempo/index.html).
+
+## Vueltas y números complejos
+
+$e^{i\theta} = \cos\theta + i\operatorname{sen}\theta$ es el punto del círculo de radio $1$ con ángulo $\theta$. Multiplicar por él es girar. La media de varios de ellos es una flecha tanto más larga cuanto más juntos están: eso mide el acuerdo en [Relojes que se ponen de acuerdo](../Relojes_que_se_Ponen_de_Acuerdo/index.html). La suma $1 + e^{i\theta} + \dots + e^{i(n-1)\theta}$ es geométrica, y se queda acotada si $e^{i\theta} \ne 1$: con eso se demuestra el teorema de Weyl en [Dar vueltas sin repetir](../Dar_Vueltas_sin_Repetir/index.html).
+
+## Matrices de dos por dos
+
+Una matriz $\begin{pmatrix} a & b \\ c & d \end{pmatrix}$ mueve el plano. Su **determinante**, $ad - bc$, dice por cuánto multiplica las áreas (con signo, si da la vuelta). Su **traza** es $a + d$.
+
+Un **autovector** es una dirección que no gira, y su **autovalor**, lo que se estira en ella. Los dos autovalores suman la traza y multiplican el determinante: son las soluciones de $s^2 - \tau s + \Delta = 0$. Si salen complejos, la matriz da vueltas.
+
+Cerca de un equilibrio, una regla del plano se comporta como la matriz de sus derivadas, salvo en los casos frontera (un autovalor de módulo $1$ en una regla que salta, o de parte real cero en una ecuación), en los que la matriz no decide. Para una **regla** que salta, el equilibrio atrae si los dos autovalores tienen módulo menor que $1$. Para una **ecuación**, si los dos tienen parte real negativa. Se usa en [Zorros y conejos](../Zorros_y_Conejos/index.html), [El gato que vuelve](../El_Gato_que_Vuelve/index.html) y [Estirar y doblar](../Estirar_y_Doblar/index.html).
+
+## La divergencia
+
+Para un campo de velocidades, la **divergencia** es la suma de las derivadas de cada velocidad respecto a su variable. Dice a qué ritmo crece, en proporción, el área o el volumen de una mancha que se deja llevar. Si es negativa, la mancha encoge. Con ella se descarta que haya ciclos, en [Un latido que se sostiene](../Un_Latido_que_se_Sostiene/index.html), y se demuestra que el atractor de Lorenz no tiene volumen.
+
+## Traducir una regla en otra
+
+Dos reglas $f$ y $g$ son **conjugadas** si hay una traducción $h$, continua, que se puede deshacer y cuya inversa es continua, con $h(f(x)) = g(h(x))$: da lo mismo aplicar $f$ y traducir que traducir y aplicar $g$. Entonces tienen los mismos ciclos y las mismas órbitas densas. Es como cambiar de unidades. Se hace en [Escribirlo con dos letras](../Escribirlo_con_Dos_Letras/index.html).

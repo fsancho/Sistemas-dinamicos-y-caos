@@ -1,0 +1,336 @@
+<meta charset="utf-8" lang="es"><script>libroLive = {folder: 'Julia/Librerias'};</script><script src="../../md/tema.js" markdeep="2"></script><plaintext>
+# Pescar un poco más
+
+En 1992 Canadá cerró la pesca del bacalao en Terranova. Durante siglos había parecido inagotable, y en pocos años casi había desaparecido. Más de treinta años después seguía muy lejos de lo que fue. En este capítulo vemos cómo un cambio **pequeño** en lo que se pesca puede tener un efecto enorme, y por qué deshacer el cambio no lo arregla.
+
+## El problema
+
+!!!note: Un poco más de cuota
+   En un caladero caben un millón de toneladas de peces. Con una cuota de $120$ mil toneladas al año, la pesca se mantiene para siempre. Alguien propone subirla a $130$. **¿Qué puede pasar por un $8$ % más?**
+
+Hace falta una regla que diga cuántos peces habrá el año que viene. Usaremos la más sencilla que tiene sentido. Si hay pocos peces, cada año nacen en proporción a los que hay. Si está casi lleno, apenas aumentan, porque no hay comida para más. Y al final del año se quita la cuota $h$:
+
+$$x_{n+1} = x_n + r\,x_n \left(1 - \frac{x_n}{K}\right) - h .$$
+
+Aquí $x$ se mide en miles de toneladas, $K = 1000$ es lo que cabe y $r = 0.5$ es lo deprisa que crecen cuando hay sitio de sobra. Si la cuenta sale negativa, no queda ninguno.
+
+## La idea
+
+:::pieza pesca
+
+A la izquierda, en azul, lo que **nace** cada año según los peces que haya. Es una joroba: con pocos peces nacen pocos, y con el mar lleno tampoco aumentan. En rojo, lo que se **pesca**. Donde la curva va por encima, la población sube; donde va por debajo, baja. Los dos cruces son los puntos fijos.
+
+Sube la cuota despacio, y mira los cruces: se acercan, se juntan y desaparecen. Hasta ese momento la población bajaba, pero siempre encontraba dónde quedarse. Después, no hay población que aguante. Prueba también a empezar con $300$ y una cuota de $110$.
+
+!!!observacion: La idea
+   Mover un poco la cuota mueve un poco los puntos fijos. Salvo en un lugar: aquel en el que el que atrae y el que repele **chocan** y se destruyen.
+
+## Experimentar
+
+!!!code: Pruébalo: cincuenta años con distintas cuotas
+   ~~~~ Julia live
+   include("Pesca.jl")
+   using Printf, Random
+
+   println("cuota   tras 50 años   tras 500")
+   for h in (0, 60, 100, 115, 120, 124, 126, 130)
+       regla = con_cuota(h)
+       @printf("%5d %14.0f %10.0f\n", h, iterar(regla, 1000.0, 50),
+               iterar(regla, 1000.0, 500))
+   end
+   ~~~~
+
+De $120$ a $124$ la población baja algo. De $124$ a $126$, se acaba. Y la trampa está en la columna del medio: con $126$, a los cincuenta años quedan casi los mismos peces que con $124$. Parece que se aguanta.
+
+!!!code: Pruébalo: cuánto tarda en notarse
+   Años que pasan hasta que no queda ninguno, empezando con el mar lleno.
+
+   ~~~~ Julia live
+   for exceso in (100, 25, 10, 5, 1, 0.1, 0.01)
+       h = 125 + exceso
+       @printf("cuota %7.2f:  %5d años\n", h,
+               anos_hasta(con_cuota(h), 1000.0, ==(0)))
+   end
+   ~~~~
+
+Mira las tres últimas filas. Con un exceso cien veces menor se tarda unas **diez** veces más, no cien. ¿Por qué $125$? ¿Y de dónde sale ese diez?
+
+## La teoría
+
+### Los dos puntos fijos
+
+La población se queda igual si lo que nace es lo que se pesca, $r x (1 - x/K) = h$. Es una ecuación de segundo grado. Sus soluciones son
+
+$$x_\pm = \frac K2 \left(1 \pm s\right), \qquad s = \sqrt{1 - \frac{4h}{rK}} .$$
+
+Hay dos si $h < \frac{rK}{4}$, y ninguna si $h > \frac{rK}{4}$. Con nuestros números, $\frac{rK}{4} = 125$: es lo más alto de la joroba.
+
+!!!teorema:#pesca Con cuota fija
+   Sea $0 < r \le 1$ y $0 \le x_0 \le K$.
+
+   - Si $h < \frac{rK}{4}$ y $x_0 > x_-$, la población tiende a $x_+$. Si $x_0 < x_-$, desaparece.
+   - Si $h > \frac{rK}{4}$, desaparece, sea cual sea $x_0$.
+
+!!!demo: Demostración
+   La regla es $f(x) = x + r x (1 - x/K) - h$. Su derivada, $1 + r - 2rx/K$, no es negativa entre $0$ y $K$, porque $r \le 1$. Así que $f$ es **creciente**: conserva el orden. Y lo que cambia la población en un año es
+   $$f(x) - x = -\frac rK (x - x_-)(x - x_+) .$$
+
+   Si $x_- < x_0 < x_+$, esto es positivo: $x_1 > x_0$. Y como $f$ conserva el orden, $x_1 = f(x_0) < f(x_+) = x_+$. La población sube cada año sin pasar de $x_+$. Una lista que sube y no pasa de un tope tiende a algún número, y ese número tiene que ser un punto fijo. El único que hay por encima de $x_0$ y hasta $x_+$ es el propio $x_+$. Si $x_+ < x_0 \le K$, pasa lo mismo bajando.
+
+   Si $x_0 < x_-$, el cambio es negativo. La población baja, y por debajo no hay ningún punto fijo en el que pararse, así que acaba llegando a cero o por debajo: no queda ninguno.
+
+   Si $h > \frac{rK}{4}$, cada año se pierden al menos $h - \frac{rK}{4}$, haya los peces que haya. En un número finito de años no queda ninguno.
+
+El punto $x_-$ es un **punto sin retorno**. Nadie lo ve desde fuera: en el mar no hay ninguna marca. Y a medida que la cuota sube, ese punto sube también.
+
+### Un choque
+
+Lo que pasa en $h = 125$ tiene nombre.
+
+!!!def:#bifurcacion Bifurcación
+   Una regla $f_\mu$ depende de un número $\mu$ que se puede mover, un **parámetro**. Hay una **bifurcación** en $\mu_0$ si al pasar por él cambia el número de puntos fijos o de ciclos, o cambia si atraen o repelen.
+
+La de la pesca es la más corriente: el **pliegue** (o silla-nodo). Un atractor y un repulsor se acercan, chocan y desaparecen. Y no hace falta que la regla sea la nuestra.
+
+!!!teorema:#pliegue El pliegue es la norma
+   Sea $f(x, \mu)$ con dos derivadas continuas, y $p$ un punto fijo para $\mu_0$ con pendiente **justo** $1$. Si además $\frac{\partial f}{\partial \mu} \neq 0$ y $\frac{\partial^2 f}{\partial x^2} \neq 0$ en $(p, \mu_0)$, entonces, cerca de $p$, a un lado de $\mu_0$ hay dos puntos fijos, uno que atrae y otro que repele, y al otro lado, ninguno.
+
+!!!demo: Demostración
+   Los puntos fijos son los ceros de $g(x, \mu) = f(x, \mu) - x$. Como $\frac{\partial g}{\partial \mu} \ne 0$, cerca de $(p, \mu_0)$ se puede despejar $\mu$ en función de $x$: hay una curva $\mu = m(x)$ que los contiene a todos (teorema de la función implícita). Derivando $g(x, m(x)) = 0$ se obtiene $m'(p) = -\frac{\partial g / \partial x}{\partial g / \partial \mu} = 0$, porque la pendiente de $f$ es $1$. Derivando otra vez, $m''(p) = -\frac{\partial^2 g/\partial x^2}{\partial g/\partial \mu} \ne 0$. La curva de los puntos fijos es, pues, como una **parábola** tumbada: a un lado de $\mu_0$ una recta $\mu =$ constante la corta en dos puntos, y al otro en ninguno.
+
+   Cuáles atraen: por la derivada segunda, $\frac{\partial f}{\partial x}$ pasa por $1$ creciendo o decreciendo al cruzar $p$. De los dos puntos, uno tiene pendiente menor que $1$ y el otro mayor.
+
+La pendiente $1$ señala el momento del choque. Las otras dos condiciones dicen «si nadie ha preparado una coincidencia»: lo raro es que fallen. Por eso este choque aparece en sitios que no tienen nada que ver: pastos que se agotan o plagas que estallan de golpe [@may1977], lagos que se enturbian de un verano para otro, arcos que se hunden de repente bajo un peso.
+
+### El cuello de botella
+
+Justo después del choque no queda ningún punto fijo, pero queda un **pasillo** muy estrecho entre la curva y la recta. En él la población cambia tan poco que parece quieta.
+
+!!!teorema:#pasillo Lo que se tarda en pasar
+   Si la cuota supera en $\varepsilon$ a $\frac{rK}{4}$, con $\varepsilon$ pequeño, la población tarda en cruzar el pasillo alrededor de
+   $$\frac{\pi}{\sqrt{\varepsilon\, r / K}} \text{ años.}$$
+
+!!!demo: Idea de la demostración
+   Con $y = x - K/2$, completar el cuadrado da $y_{n+1} - y_n = -\varepsilon - \frac rK y_n^2$. Cuando los cambios son pequeños, los años que se pasan entre $y$ e $y + dy$ son $\dfrac{dy}{\varepsilon + \frac rK y^2}$. Sumando para todos los $y$, de $-\infty$ a $\infty$,
+   $$\int_{-\infty}^{\infty} \frac{dy}{\varepsilon + \frac rK y^2} = \frac{\pi}{\sqrt{\varepsilon\, r/K}} .$$
+
+   Casi todo el tiempo se gasta cerca de $y = 0$. (Falta comprobar que cambiar la suma por una integral estropea poco el resultado cuando $\varepsilon$ es pequeño. No lo haremos; lo mediremos.)
+
+Ahí está el diez: al dividir $\varepsilon$ entre cien, la raíz se divide entre diez.
+
+## Verificar
+
+### Lo que la teoría predice
+
+!!!code: Pruébalo: los años del pasillo
+   ~~~~ Julia live
+   println(" exceso    contados    π/√(ε r/K)")
+   for ε in (10, 1, 0.1, 0.01, 0.001)
+       contados = anos_hasta(con_cuota(125 + ε), 1000.0, ==(0))
+       @printf("%7.3f %10d %12.0f\n", ε, contados, π / sqrt(ε * 0.5 / 1000))
+   end
+   ~~~~
+
+La fórmula se pasa siempre en unos ocho años. Son los de los extremos: la integral va de $-\infty$ a $\infty$, y el mar, de $1000$ a $0$. Cuando el pasillo es largo, ocho años no son nada. Y dice algo inquietante: con mil toneladas de más sobre $125\,000$, una situación sin salida **parece estable durante más de un siglo**.
+
+### Avisos antes del choque
+
+El punto $x_+$ tiene pendiente $f'(x_+) = 1 - rs$. Al acercarse al choque, $s$ tiende a $0$ y la pendiente a $1$. Y ya sabemos por [La tecla del coseno](../La_Tecla_del_Coseno/index.html) qué quiere decir una pendiente cercana a $1$: se vuelve muy despacio. Eso **sí** se puede medir desde fuera.
+
+!!!code: Pruébalo: cuánto se tarda en recuperarse de un mal año
+   Se quitan $50$ mil toneladas de golpe, y se cuentan los años hasta recuperar $45$ de ellas.
+
+   ~~~~ Julia live
+   println("cuota   equilibrio   pendiente   años en recuperarse")
+   for h in (0, 60, 100, 115, 120)
+       _, arriba = equilibrios(h)
+       pendiente = 1 - 0.5 * sqrt(1 - h / 125)
+       anos = anos_hasta(con_cuota(h), arriba - 50, >(arriba - 5))
+       @printf("%5d %12.0f %11.3f %14d\n", h, arriba, pendiente, anos)
+   end
+   ~~~~
+
+Un sistema que cada vez tarda más en recuperarse de los golpes puede estar cerca de su límite. Se ha propuesto como señal de alarma en lagos, bosques y climas del pasado, con cautela: a veces el golpe llega antes que el aviso [@scheffer2009].
+
+### Romper una hipótesis: una parte, no una cantidad
+
+El modelo supone que se pesca lo mismo **haya los peces que haya**. ¿Y si se pesca siempre la misma **parte**, por ejemplo saliendo siempre los mismos barcos los mismos días?
+
+!!!code: Pruébalo: el mismo beneficio, sin precipicio
+   Si se pesca una parte $e$ de lo que hay, la población se estabiliza en $K(1 - e/r)$.
+
+   ~~~~ Julia live
+   println("parte   quedan   se pescan al año")
+   for e in (0.10, 0.20, 0.25, 0.26, 0.30, 0.40, 0.49)
+       x = iterar(con_esfuerzo(e), 1000.0, 5000)
+       @printf(" %.2f %8.0f %12.1f\n", e, x, e * x)
+   end
+   ~~~~
+
+El máximo es el mismo, $125$, y se alcanza pescando la cuarta parte. Pero pasarse un poco cuesta un poco: del $25$ al $26$ % apenas se nota. No hay choque de puntos fijos. Lo que se ha roto es el paso «cada año se pierden al menos $h - \frac{rK}{4}$»: cuando hay menos peces, ahora también se pescan menos.
+
+### Romper otra: no hay malos años
+
+El teorema habla de un mundo sin sorpresas. Con una cuota de $120$, el punto sin retorno está en $400$ y el equilibrio en $600$. ¿Y si unos años son buenos y otros malos?
+
+!!!code: Pruébalo: la misma cuota, con suerte variable
+   Cada año, lo que nace se multiplica por un número al azar que de media es $1$.
+
+   ~~~~ Julia live
+   Random.seed!(1)
+   function dura(h, suerte; anos = 100)
+       x = 1000.0
+       for n in 1:anos
+           x += crecimiento(x) * (1 + suerte * randn()) - h
+           x <= 0 && return false
+       end
+       return true
+   end
+   for h in (100, 110, 120), suerte in (0.0, 0.2, 0.4)
+       vive = count(_ -> dura(h, suerte), 1:2000) / 20
+       @printf("cuota %d, suerte ± %2.0f %%:  llega a 100 años el %5.1f %%\n",
+               h, 100suerte, vive)
+   end
+   ~~~~
+
+La cuota «sostenible» de $120$ deja de serlo en cuanto hay años malos. La distancia entre los dos puntos fijos es el margen de seguridad, y cerca del máximo no queda ninguno.
+
+## Resultados
+
+| Cuota | Puntos fijos | Qué pasa |
+|---|---|---|
+| $h < \frac{rK}{4}$ | $x_-$ repele, $x_+$ atrae | aguanta si se empieza por encima de $x_-$ |
+| $h = \frac{rK}{4}$ | uno, en $K/2$ | aguanta por los pelos, si se empieza por encima |
+| $h > \frac{rK}{4}$ | ninguno | se acaba, tras unos $\pi/\sqrt{\varepsilon r / K}$ años |
+| una parte $e < r$ | $K(1 - e/r)$, que atrae | aguanta siempre |
+
+## De vuelta al caladero
+
+Por un $8$ % más de cuota se pierde **todo**. Con $120$, la población se estabiliza en $600$; con $130$, a los cincuenta y cinco años no queda nada. Y lo peor es el camino de vuelta.
+
+!!!code: Pruébalo: rectificar tarde
+   Se pescan $130$ durante unos años y luego se vuelve a $120$, que antes se podía mantener.
+
+   ~~~~ Julia live
+   for anos in (30, 40, 45, 50)
+       x = iterar(con_cuota(130), 1000.0, anos)
+       final = iterar(con_cuota(120), x, 1000)
+       @printf("%d años con 130: quedan %3.0f; al volver a 120, %3.0f\n",
+               anos, x, final)
+   end
+   ~~~~
+
+Al bajar del punto sin retorno, la cuota de antes ya no sirve: hay que pescar bastante menos, o parar del todo unos años, hasta volver a pasar de $400$. Cuanto más se tarda en rectificar, más larga es la veda; y si no queda ninguno, no hay veda que valga. En el mar de verdad ha resultado mucho más lento que en este modelo. Que ir y volver no sean el mismo camino se llama **histéresis**.
+
+El modelo es una caricatura: no tiene edades, ni otras especies, ni barcos que buscan mejor cuando hay menos. Sirve para entender el **tipo** de cosa que puede ocurrir, no para fijar una cuota. Se usó, y se usa, con más detalle, desde los años cincuenta [@schaefer1957].
+
+## Más allá del caladero
+
+Hay otras maneras de cambiar al mover un parámetro. Dos puntos fijos pueden cruzarse e **intercambiar** los papeles, como pasa al pescar una parte mayor que $r$: el que atraía pasa a repeler, y el cero, que repelía, atrae. O un punto fijo puede dejar de atraer sin que choque con nada, cuando su pendiente pasa por $-1$. Entonces nace algo nuevo a su lado, y es lo que veremos en [Una población que salta](../Una_Poblacion_que_Salta/index.html).
+
+El pasillo también volverá. En [Relojes que se ponen de acuerdo](../Relojes_que_se_Ponen_de_Acuerdo/index.html), dos péndulos a punto de ir a la vez pasan mucho rato casi juntos y de pronto se despegan. Es la misma integral.
+
+## Qué ganamos
+
+!!!note: Lo que dio el experimento
+   Un número, $125$, a cuyos dos lados el futuro es distinto. Y la sorpresa de que, justo al otro lado, no se note durante decenios.
+
+!!!note: Lo que dio la teoría
+   - **Una figura.** Una curva y una recta que se cruzan, se tocan y se separan.
+   - **Un punto que no se ve**, el que repele, y que es el que hay que vigilar.
+   - **Un aviso.** Cerca del choque, todo se recupera más despacio.
+
+Si de este capítulo recuerdas una sola cosa, que sea esta: **los cambios pequeños tienen efectos pequeños, hasta que un punto que atrae choca con uno que repele**.
+
+## Ejercicios
+
+!!!ejercicio:#ej-margen El margen
+   Dadas $r$, $K$ y la cuota $h$, devuelve qué parte de los peces que hay en el equilibrio que atrae se puede perder de golpe sin caer por debajo del punto sin retorno. Si no hay equilibrio, `0`.
+
+   ~~~~ Julia live ejercicio
+   function margen(r, K, h)
+       return 1.0   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   margen(0.5, 1000, 120) ≈ 1/3
+   margen(0.5, 1000, 0) ≈ 1
+   margen(0.5, 1000, 126) == 0
+   margen(1.0, 200, 32) ≈ 0.75
+   ~~~~
+
+   ~~~~ Julia solucion
+   function margen(r, K, h)
+       d = 1 - 4h / (r * K)
+       d < 0 && return 0.0
+       abajo, arriba = K / 2 * (1 - sqrt(d)), K / 2 * (1 + sqrt(d))
+       return 1 - abajo / arriba
+   end
+   ~~~~
+
+!!!ejercicio:#ej-veda La veda
+   Quedan `x` miles de toneladas en el caladero de siempre ($r = 0.5$, $K = 1000$). ¿Cuántos años hay que estar **sin pescar** para poder volver luego a una cuota `h` sin que la población desaparezca? Si con esa cuota no hay remedio, `-1`.
+
+   ~~~~ Julia live ejercicio
+   function veda(x, h)
+       return 0   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   veda(900.0, 120) == 0
+   veda(300.0, 120) == 1
+   veda(10.0, 120) == 10
+   veda(100.0, 126) == -1
+   ~~~~
+
+   ~~~~ Julia solucion
+   function veda(x, h)
+       d = 1 - 4h / 500
+       d < 0 && return -1
+       limite = 500 * (1 - sqrt(d))
+       anos = 0
+       while x <= limite
+           x += 0.5x * (1 - x / 1000)
+           anos += 1
+       end
+       return anos
+   end
+   ~~~~
+
+!!!ejercicio:#ej-choque Buscar el choque
+   Escribe una función que cuente los puntos fijos de una regla `f` en el intervalo $[a, b]$ mirando los cambios de signo de $f(x) - x$ en una rejilla de mil trozos.
+
+   ~~~~ Julia live ejercicio
+   function cuantos_fijos(f, a, b)
+       return 0   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   cuantos_fijos(cos, 0.0, 1.0) == 1
+   cuantos_fijos(x -> x^3, -1.505, 1.51) == 3
+   cuantos_fijos(x -> x + 0.5x * (1 - x / 1000) - 120, 0.3, 1000.0) == 2
+   cuantos_fijos(x -> x + 0.5x * (1 - x / 1000) - 126, 0.3, 1000.0) == 0
+   ~~~~
+
+   ~~~~ Julia solucion
+   function cuantos_fijos(f, a, b)
+       signos = [sign(f(x) - x) for x in range(a, b; length = 1001)]
+       return count(signos[k] != signos[k+1] for k in 1:1000)
+   end
+   ~~~~
+
+!!!ejercicio:#ej-otro-pliegue El mismo choque en otro sitio
+   Para la regla $x \mapsto e^x - \mu$, encuentra el valor de $\mu$ en el que chocan dos puntos fijos, y comprueba las tres condiciones del [[#pliegue]]. ¿Para qué $\mu$ hay dos?
+
+!!!ejercicio:#ej-cambio Cambiar los papeles
+   Con la regla de pescar una parte, $x \mapsto x + rx(1 - x/K) - ex$, calcula la pendiente en los dos puntos fijos y di cuál atrae según sea $e$ menor o mayor que $r$. ¿Qué hipótesis del [[#pliegue]] falla en $e = r$?
+
+!!!ejercicio:#ej-r-grande Cuando nacen demasiados
+   La demostración del [[#pesca]] usa $r \le 1$. Encuentra dónde. Con $r = 2.3$ y sin pesca, simula cien años y describe lo que ves.
+
+## Referencias
+
+<div class="referencias" data-lecturas="strogatz2018"></div>

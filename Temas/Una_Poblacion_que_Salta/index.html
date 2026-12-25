@@ -1,0 +1,332 @@
+<meta charset="utf-8" lang="es"><script>libroLive = {folder: 'Julia/Librerias'};</script><script src="../../md/tema.js" markdeep="2"></script><plaintext>
+# Una población que salta
+
+Hay insectos que un año son plaga y al siguiente casi no se ven. Lo primero que se busca es un culpable: el clima, un depredador, un veneno. En este capítulo vemos que puede no haber ninguno. Una regla sin nada escondido, siempre la misma, puede saltar entre dos números, entre cuatro, o no repetirse nunca.
+
+## El problema
+
+!!!note: Un año muchos, al siguiente pocos
+   En una isla vive una clase de insecto que nace, pone huevos y muere cada verano. Nada cambia de un año a otro: ni el clima, ni la comida. **¿Puede la población subir y bajar sin parar?**
+
+Mediremos la población como la **parte** del sitio que ocupa: $0$ es ninguno y $1$ es lleno. Cuando son pocos, cada uno deja $r$ descendientes. Cuando la isla se llena, se quitan la comida unos a otros y apenas queda ninguno para el año siguiente. La regla más corta con esas dos cosas es
+
+$$x_{n+1} = r\, x_n (1 - x_n) .$$
+
+Se llama **aplicación logística**. Con $r$ entre $0$ y $4$, si $x$ está entre $0$ y $1$, el siguiente también.
+
+## La idea
+
+:::pieza logistica
+
+Abajo está la historia de la población, una vez pasados los primeros años. Arriba, para cada $r$, los valores en los que acaba. Mueve $r$ despacio desde $2.8$.
+
+Primero hay un solo valor. En $r = 3$ la línea se parte en dos: la población **salta** de uno a otro. Hacia $3.45$ cada rama se parte otra vez, y otra, cada vez más deprisa. Pasado $3.57$ hay manchas en vez de líneas. Y dentro de las manchas, de pronto, ventanas en blanco. Prueba $3.83$. Elige después un $r$ cercano a $3.5$ y pulsa «Ampliar» varias veces.
+
+!!!observacion: La idea
+   Cuando hay muchos descendientes por cabeza, la población se **pasa** del punto de equilibrio, y al año siguiente lo paga. Si se pasa más de lo que se había quedado corta, el equilibrio existe pero nadie llega a él.
+
+## Experimentar
+
+!!!code: Pruébalo: en qué acaba cada población
+   ~~~~ Julia live
+   include("Logistica.jl")
+   using Printf
+
+   for r in (0.8, 2.0, 2.8, 3.2, 3.5, 3.55, 3.83, 3.9)
+       c = ciclo(logistica(r), 0.37)
+       print(rpad("r = $r", 10), lpad(length(c), 3), " valores:  ")
+       println(join((@sprintf("%.3f", x) for x in c[1:min(4, end)]), "  "),
+               length(c) > 4 ? "  …" : "")
+   end
+   ~~~~
+
+(Con $3.9$ dice cero porque no ha encontrado ningún ciclo de $64$ años o menos.) Hasta $3.55$, los números de valores no son cualquiera: $1$, $2$, $4$, $8$. (El $3$ de $3.83$ es otra historia, y la veremos al final del capítulo.) Veamos el dibujo completo, y luego dónde está cada cambio.
+
+!!!code: Pruébalo: todos los $r$ a la vez
+   ~~~~ Julia live
+   diagrama(logistica, 2.8, 4)
+   ~~~~
+
+!!!code: Pruébalo: dónde se dobla
+   Buscamos, partiendo por la mitad, el $r$ en el que el ciclo deja de tener $p$ valores.
+
+   ~~~~ Julia live
+   function cambio(p, a, b)                   # en a hay p valores; en b, más
+       while b - a > 1e-7
+           m = (a + b) / 2
+           c = ciclo(logistica(m), 0.37; antes = 200_000, tol = 1e-5)
+           1 <= length(c) <= p ? (a = m) : (b = m)
+       end
+       return a
+   end
+   cortes = [cambio(1, 2.9, 3.2), cambio(2, 3.2, 3.5),
+             cambio(4, 3.5, 3.55), cambio(8, 3.55, 3.566)]
+   for (k, r) in enumerate(cortes)
+       @printf("de %d a %2d valores: r ≈ %.4f", 2^(k-1), 2^k, r)
+       k == 1 ? println() :
+           @printf("   (%.4f más allá)\n", r - cortes[k-1])
+   end
+   ~~~~
+
+El primero parece $3$. El segundo, $3.449$, no recuerda a nada. Y las distancias, $0.449$, $0.095$, $0.020$, se dividen cada vez entre algo menos de cinco. ¿Por qué empieza en $3$? ¿Y qué número es ese?
+
+## La teoría
+
+### El equilibrio y cuándo falla
+
+!!!teorema:#fijo-logistica El equilibrio
+   Con $r > 1$, la aplicación logística tiene dos puntos fijos: $0$, que repele, y $p = 1 - \frac1r$, que atrae si $1 < r < 3$ y repele si $r > 3$.
+
+!!!demo: Demostración
+   La ecuación $rx(1-x) = x$ tiene la solución $0$ y, dividiendo entre $x$, $r(1 - x) = 1$. La pendiente de la regla es $r(1 - 2x)$. En $0$ vale $r > 1$. En $p$ vale $r\left(1 - 2 + \frac 2r\right) = 2 - r$, que está entre $-1$ y $1$ justo cuando $1 < r < 3$. Lo demás lo dice el teorema de los puntos que atraen, de [La tecla del coseno](../La_Tecla_del_Coseno/index.html).
+
+Al pasar por $3$ la pendiente pasa por $-1$. Un error se convierte en otro del **signo contrario** y algo mayor: es exactamente «pasarse más de lo que se había quedado corta».
+
+### Ciclos
+
+!!!def:#ciclo Ciclo y multiplicador
+   Un **ciclo** de periodo $m$ es una órbita que vuelve al principio tras $m$ pasos, y no antes: $f^m(x_0) = x_0$. Cada uno de sus puntos es **periódico**.
+
+   Su **multiplicador** es el producto de las pendientes de $f$ en sus $m$ puntos.
+
+Un punto de un ciclo de periodo $m$ es un punto fijo de $f^m$. Así que no hace falta una teoría nueva: basta con aplicar la de los puntos fijos a $f^m$. Por la regla de la cadena, la pendiente de $f^m$ en $x_0$ es
+
+$$(f^m)'(x_0) = f'(x_0)\, f'(x_1) \cdots f'(x_{m-1}),$$
+
+que es el multiplicador, el mismo en todos los puntos del ciclo. El ciclo **atrae** si es menor que $1$ en valor absoluto, y repele si es mayor.
+
+!!!teorema:#dos-ciclo El ciclo de dos
+   La aplicación logística tiene un ciclo de periodo $2$ si y solo si $r > 3$, y es único. Su multiplicador es $4 + 2r - r^2$, y atrae cuando $3 < r < 1 + \sqrt 6 \approx 3.4495$.
+
+!!!demo: Demostración
+   Los puntos de periodo $2$ cumplen $f(f(x)) = x$, una ecuación de grado cuatro. Pero los puntos fijos también la cumplen, así que se puede dividir entre $x$ y entre $x - p$. Queda
+   $$r^2 x^2 - r(r + 1)\,x + (r + 1) = 0 .$$
+
+   Tiene dos soluciones distintas cuando su discriminante, $r^2 (r+1)(r-3)$, es positivo: para $r > 3$. Ninguna es un punto fijo: al poner $x = p$ en la ecuación queda $3 - r$, y al poner $x = 0$ queda $r + 1$, que no son cero. Así que $f$ lleva una en la otra, y forman un solo ciclo. Su suma es $\frac{r+1}{r}$, y su producto, $\frac{r+1}{r^2}$. El multiplicador es
+   $$r^2 (1 - 2x_0)(1 - 2x_1) = r^2 \left(1 - 2\,\tfrac{r+1}{r} + 4\,\tfrac{r+1}{r^2}\right) = 4 + 2r - r^2 .$$
+
+   Vale $1$ en $r = 3$ y baja desde ahí. Llega a $-1$ cuando $r^2 - 2r - 5 = 0$, es decir, en $r = 1 + \sqrt 6$.
+
+Ahí está el $3.449$. Y mira cómo se repite la historia: el ciclo nace con multiplicador $1$, baja, pasa por $0$, y cuando llega a $-1$ deja de atraer. Lo mismo que le había pasado al punto fijo.
+
+### La cascada
+
+Cuando el multiplicador de un ciclo pasa por $-1$, en general nace a su lado un ciclo del **doble** de periodo. Se llama **duplicación del periodo**, y es la otra gran bifurcación, junto con el pliegue de [Pescar un poco más](../Pescar_un_Poco_Mas/index.html). Con el ciclo de $4$ pasa lo mismo, y con el de $8$. Hay infinitas duplicaciones, y todas caben antes de $r_\infty \approx 3.5699$, porque la distancia de cada una a la siguiente es unas $4.669$ veces menor que la anterior, y una suma de distancias que se encogen así no pasa de un tope.
+
+En 1975, Mitchell Feigenbaum calculaba esos cortes con una calculadora de bolsillo tan lenta que, para ahorrar tiempo, intentaba adivinar el siguiente. Así vio que la razón era siempre la misma. Luego probó con otra regla que no tenía nada que ver, con un seno. Y salió el **mismo número** [@feigenbaum1978].
+
+## Verificar
+
+### Lo que la teoría predice
+
+Para medir bien la razón conviene mirar otro sitio: el $r$ en el que el multiplicador de cada ciclo vale **cero**. Eso ocurre cuando el ciclo pasa por la cima de la curva, $x = 1/2$, y se calcula con muchas cifras.
+
+!!!code: Pruébalo: el mismo número en dos reglas
+   ~~~~ Julia live
+   seno(r) = x -> r * sin(π * x)
+   razones(s) = [(s[k] - s[k-1]) / (s[k+1] - s[k]) for k in 2:length(s)-1]
+
+   a = superestables(logistica, 0.5, 2.0, 1 + sqrt(5), 11)
+   b = superestables(seno, 0.5, 0.5, 0.7777337, 11)
+   println("periodo      logística   razón         seno   razón")
+   for (k, (x, y)) in enumerate(zip(razones(a), razones(b)))
+       @printf("%7d   %.9f  %.4f   %.8f  %.4f\n",
+               2^(k+1), a[k+2], x, b[k+2], y)
+   end
+   ~~~~
+
+Las reglas son distintas y los cortes también. La razón, $4.6692…$, coincide. Se dice que es **universal**. Que es así de verdad, y no una casualidad de las primeras cifras, se demostró después, con un ordenador haciendo parte de las cuentas con el error controlado [@lanford1982].
+
+### Romper una hipótesis: una cima puntiaguda
+
+¿De qué depende la razón, entonces? De cómo es la curva **en su cima**. La logística y el seno son redondos arriba, como una parábola. Probemos con una cima en pico: dos rectas que suben y bajan con pendiente $\mu$.
+
+!!!code: Pruébalo: sin cascada
+   ~~~~ Julia live
+   tienda(μ) = x -> μ * min(x, 1 - x)
+   for μ in (0.9, 0.99, 1.05, 1.1, 1.5, 1.9)
+       c = ciclo(tienda(μ), 0.37; tol = 1e-9)
+       v = finales(tienda, μ)
+       @printf("μ = %.2f: %s, entre %.3f y %.3f\n", μ,
+               isempty(c) ? "ningún ciclo atrae" : "$(length(c)) valor",
+               minimum(v), maximum(v))
+   end
+   ~~~~
+
+De un punto fijo se pasa **directamente** a no repetirse. Y se ve por qué: la pendiente es $\mu$ o $-\mu$ en todas partes, así que el multiplicador de cualquier ciclo de periodo $m$ es $\pm\mu^m$. Con $\mu > 1$, ninguno puede atraer. En la logística los ciclos atraen gracias a la zona casi plana de la cima.
+
+### Romper otra: una cima demasiado plana
+
+!!!code: Pruébalo: otra cima, otro número
+   Una curva con la cima más aplastada: $r\left(1 - |2x - 1|^4\right)$.
+
+   ~~~~ Julia live
+   aplastada(r) = x -> r * (1 - abs(2x - 1)^4)
+   # (el segundo: la cima, tras dos pasos, vuelve a la cima)
+   s1 = let a = 0.8, b = 0.99
+       vuelve(r) = iterar(aplastada(r), 0.5, 2) - 0.5
+       for _ in 1:60
+           m = (a + b) / 2
+           vuelve(m) * vuelve(a) > 0 ? (a = m) : (b = m)
+       end
+       a
+   end
+   s = superestables(aplastada, 0.5, 0.5, s1, 8)
+   println(round.(razones(s); digits = 3))
+   ~~~~
+
+Hay cascada, pero la razón es otra, cerca de $7.28$. Hay una constante para cada tipo de cima. La de las parábolas es la que más se ve, porque una cima corriente **es** una parábola si se mira de cerca.
+
+## Resultados
+
+| $r$ | Qué hace la población |
+|---|---|
+| $0 < r \le 1$ | desaparece |
+| $1 < r < 3$ | se queda en $1 - 1/r$ |
+| $3 < r < 1 + \sqrt 6$ | salta entre dos valores |
+| $1 + \sqrt 6 < r < 3.5699…$ | $4$, $8$, $16$… valores, cada vez más deprisa |
+| $3.5699… < r \le 4$ | a veces no se repite, y a veces cae en un ciclo (una **ventana**) |
+
+## De vuelta a la isla
+
+Sí: la población puede subir y bajar sin que nada la empuje. Basta con que nazcan muchos y se estorben. Un año bueno deja la isla llena, y el siguiente es malo por culpa del anterior.
+
+¿Pasa de verdad? En 1997 se criaron escarabajos de la harina en el laboratorio, con una mortalidad de adultos alta y fija, cambiando a propósito cuántos adultos nuevos se incorporaban. Al mover ese número, las poblaciones pasaron de estar quietas a oscilar y a no repetirse, como anunciaba un modelo algo más completo que este, con larvas, pupas y adultos [@costantino1997]. En el campo es mucho más difícil de saber, porque el clima sí cambia. Distinguir una cosa de la otra es el asunto de [¿Azar o regla?](../Azar_o_Regla/index.html).
+
+El biólogo Robert May pidió en 1976 que todo el mundo jugara con esta regla en la escuela, para perder la costumbre de pensar que lo complicado tiene siempre causas complicadas [@may1976].
+
+Queda lo más importante. ¿Qué pasa cuando no se repite? Hemos llamado «mancha» a lo que hay en $3.9$, y eso no es una explicación. Empieza en [Un decimal de menos](../Un_Decimal_de_Menos/index.html).
+
+## Más allá de la isla
+
+### Por qué el mismo número
+
+Compara la figura de $f$ con la de $f^2$, la regla de saltar de dos en dos. En un cuadradito alrededor de la cima, $f^2$ tiene la misma forma que $f$: una joroba, del revés y más pequeña. Al mover $r$, esa joroba pequeña vive la misma historia que la grande. Dentro de ella está la de $f^4$, y así siempre. Repetir la operación «coge $f^2$, dale la vuelta y amplíala» lleva a una forma única, la misma para todas las reglas con la cima redonda, y de ella sale el $4.669$. Lo contamos un poco mejor en el [último apéndice](../Mas_Alla_del_Caos/index.html).
+
+### Una ventana
+
+!!!code: Pruébalo: dentro de la ventana de tres
+   ~~~~ Julia live
+   diagrama(logistica, 3.82, 3.86; puntos = 400)
+   ~~~~
+
+En $r = 1 + \sqrt 8 \approx 3.8284$ aparece de golpe un ciclo de tres. Nace con un pliegue: una pareja de ciclos, uno que atrae y otro que repele, salidos de la nada. Luego cada rama tiene su propia cascada. Un ciclo de tres tiene consecuencias enormes, y les dedicamos un capítulo: [Si hay un ciclo de tres](../Si_Hay_un_Ciclo_de_Tres/index.html).
+
+## Qué ganamos
+
+!!!note: Lo que dio el experimento
+   Una figura que nadie habría inventado, y un número que sale con reglas que no se parecen.
+
+!!!note: Lo que dio la teoría
+   - **El $3$ y el $1 + \sqrt 6$**, sin ninguna simulación.
+   - **Un truco**: un ciclo de $f$ es un punto fijo de $f^m$, y todo lo sabido vale para él.
+   - **De qué depende la constante.** De la forma de la cima, y de nada más.
+
+Si de este capítulo recuerdas una sola cosa, que sea esta: **una regla sencilla, sin azar y sin que nada cambie, puede dar saltos para siempre**.
+
+## Ejercicios
+
+!!!ejercicio:#ej-periodo Cuántos valores
+   ¿Cuántos valores repite al final la población con un $r$ dado? Si no se repite en $64$ años o menos, `0`.
+
+   ~~~~ Julia live ejercicio
+   function periodo(r)
+       return 1   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   periodo(2.5) == 1
+   periodo(3.3) == 2
+   periodo(3.5) == 4
+   periodo(3.83) == 3
+   periodo(3.9) == 0
+   ~~~~
+
+   ~~~~ Julia solucion
+   function periodo(r)
+       x = 0.37
+       for _ in 1:10_000
+           x = r * x * (1 - x)
+       end
+       y = x
+       for p in 1:64
+           y = r * y * (1 - y)
+           abs(y - x) < 1e-6 && return p
+       end
+       return 0
+   end
+   ~~~~
+
+!!!ejercicio:#ej-dos Los dos valores
+   Con la ecuación de la demostración del [[#dos-ciclo]], calcula los dos valores entre los que salta la población, de menor a mayor. Si no hay ciclo de dos, devuelve una lista vacía, `Float64[]`.
+
+   ~~~~ Julia live ejercicio
+   function dos_valores(r)
+       return Float64[]   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   length(dos_valores(3.2)) == 2
+   dos_valores(3.2)[1] ≈ 0.5130445095326298
+   dos_valores(4)[2] ≈ (5 + sqrt(5)) / 8
+   isempty(dos_valores(2.9))
+   isempty(dos_valores(3))
+   ~~~~
+
+   ~~~~ Julia solucion
+   function dos_valores(r)
+       r <= 3 && return Float64[]
+       d = sqrt((r + 1) * (r - 3))
+       return [(r + 1 - d) / 2r, (r + 1 + d) / 2r]
+   end
+   ~~~~
+
+!!!ejercicio:#ej-ventana Buscar ventanas
+   Encuentra el menor $r$ entre $3.6$ y $4$, de una rejilla de paso $0.0005$, en el que hay un ciclo de periodo $p$ que atrae.
+
+   ~~~~ Julia live ejercicio
+   function ventana(p)
+       return 0.0   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   abs(ventana(3) - 3.8285) < 0.0015
+   abs(ventana(5) - 3.7385) < 0.0015
+   abs(ventana(6) - 3.6265) < 0.0015
+   ~~~~
+
+   ~~~~ Julia solucion
+   function ventana(p)
+       for r in 3.6:0.0005:4
+           x = 0.37
+           for _ in 1:5000
+               x = r * x * (1 - x)
+           end
+           y, vuelve = x, 0
+           for k in 1:p
+               y = r * y * (1 - y)
+               if vuelve == 0 && abs(y - x) < 1e-6
+                   vuelve = k
+               end
+           end
+           vuelve == p && return r
+       end
+       return 0.0
+   end
+   ~~~~
+
+!!!ejercicio:#ej-monotona Sin pasarse
+   Demuestra que, si $1 < r \le 2$, **toda** población que empieza entre $0$ y $1$ (sin contar los extremos) acaba en $1 - 1/r$. (Pista: tras un paso, $x \le r/4 \le 1/2$, y ahí la regla es creciente. Recuerda la demostración de la pesca.)
+
+!!!ejercicio:#ej-ricker Otra isla
+   Otra regla muy usada es $x \mapsto x\, e^{r(1 - x)}$. Encuentra su equilibrio y el valor de $r$ en que empieza a saltar. Comprueba con `diagrama` que después hay una cascada.
+
+!!!ejercicio:#ej-tres-raices Tres a la vez
+   En una ventana de tres hay dos ciclos de tres, y cada uno tiene tres puntos. Dibuja $f^3$ y la diagonal para $r = 3.82$ y para $r = 3.84$, y explica con la figura cómo nacen.
+
+## Referencias
+
+<div class="referencias" data-lecturas="strogatz2018,devaney2018"></div>

@@ -1,0 +1,158 @@
+<meta charset="utf-8" lang="es"><script>libroLive = {folder: 'Julia/Librerias'};</script><script src="../../md/tema.js" markdeep="2"></script><plaintext>
+# Introducción
+
+Escribe en una calculadora un número y púlsale la tecla $x^2$. Y otra vez. Y otra. Con $0.99$ y con $1.01$, que casi son el mismo número, ¿acabas en el mismo sitio?
+
+:::pieza casi
+
+Pulsa «Elevar al cuadrado» unas cuantas veces. Después acerca más los dos comienzos y vuelve a probar.
+
+## Un libro entero, en pequeño
+
+Durante un rato parece que no ocurre nada: los dos siguen pegados al $1$. Luego se separan, y uno se va a cero y el otro al infinito. Con más decimales iguales tardan más. ¿Cuánto más? Contemos.
+
+!!!code: Pruébalo: cuánto aguantan juntos
+   Cuadrados que hacen falta para que un número que empieza justo por debajo de $1$ baje de $0.5$.
+
+   ~~~~ Julia live
+   include("Iterar.jl")
+   using Printf
+
+   cuadrado(x) = x^2
+   for k in 1:8
+       x, veces = 1 - 10.0^-k, 0
+       while x > 0.5
+           x = cuadrado(x)
+           veces += 1
+       end
+       @printf("empezando en %.8f: %2d veces\n", 1 - 10.0^-k, veces)
+   end
+   ~~~~
+
+Acercarse diez veces más al $1$ no da diez veces más tiempo. Da **tres o cuatro pasos** más, siempre. Ya sabemos qué pasa. Falta por qué:
+
+!!!demo: Cada paso dobla la diferencia
+   Si $x = 1 - \varepsilon$, con $\varepsilon$ muy pequeño, entonces $x^2 = 1 - 2\varepsilon + \varepsilon^2 \approx 1 - 2\varepsilon$. La distancia al $1$ se multiplica por dos en cada paso. Para compensar un $\varepsilon$ diez veces menor hay que doblar $\log_2 10 \approx 3.32$ veces más.
+
+Esa cuenta tan corta explica mucho. El $1$ se queda quieto: es un **equilibrio**. Pero es un equilibrio como el de un lápiz de pie sobre la punta: cualquier error se dobla y se dobla. El $0$, en cambio, es como el fondo de un cuenco. Y para saber de qué lado caerá un número que está casi en $1$ hacen falta muchos decimales; con una calculadora de diez cifras, $1.00000000001$ y $1$ son lo mismo, y la calculadora se equivoca sin avisar.
+
+Aquí la frontera es un solo punto. ¿Y si hubiera reglas en las que **todos** los puntos fueran como el $1$? Las hay, son igual de cortas, y son el corazón de este libro.
+
+Acabas de recorrerlo en pequeño: **un problema, una idea, un experimento y una razón**.
+
+## Qué te vas a encontrar
+
+Un **sistema dinámico** es cualquier cosa que cambia según una regla: lo que hay ahora decide lo que habrá después. Una cuenta que se repite, una población, un péndulo, la atmósfera. La pregunta es siempre la misma: **¿qué pasa a la larga?**
+
+Hay pocas respuestas posibles. Se para. Se repite. Da vueltas sin repetirse. O hace algo que no es nada de eso: cumple una regla exacta y no se puede predecir. A eso último se le llama **caos**, y no es desorden, ni mala suerte, ni que falte por conocer una parte de la regla. Tiene definición, teoremas y hasta sus propias regularidades.
+
+Es un libro de matemáticas, con sus definiciones y sus demostraciones. Pero cada capítulo parte de algo que se entiende sin saber nada, se experimenta con ello, y la teoría llega cuando ya **hace falta**.
+
+### Por qué experimentar
+
+- **Los experimentos son baratos.** Una regla se repite un millón de veces en un segundo. Varios de los descubrimientos que cuenta este libro se hicieron así, mirando números que no se esperaban.
+- **Obliga a decidir.** Hay que decir cuántos pasos, desde dónde y con cuántas cifras, y a veces la sorpresa está justo ahí.
+- **Se ve.** Muchas ideas son una figura antes que una fórmula.
+
+### Por qué demostrar
+
+- **Aquí el ordenador miente.** Redondea, y en un sistema caótico un redondeo lo cambia todo. En ningún otro tema hace tanta falta saber qué parte de lo que se ve es de verdad.
+- **«A la larga» no se puede simular.** Un millón de pasos no es siempre. Un ciclo de periodo dos millones parecería caos.
+- **Dice de qué depende.** Cada hipótesis es una advertencia. En este libro se rompen a propósito, para ver qué ocurre.
+
+Ninguna de las dos cosas sobra.
+
+## La ruta de cada capítulo
+
+Todos los capítulos siguen el mismo camino.
+
+| Parada | Qué hay |
+|---|---|
+| **El problema** | Una pregunta concreta. Vale la pena apostar antes de seguir. |
+| **La idea** | Una figura para jugar, que funciona sin instalar nada, y la idea central en unas líneas. |
+| **Experimentar** | Programas cortos. Terminan con una pregunta que ellos no pueden contestar. |
+| **La teoría** | Definiciones y teoremas, con su demostración. Cuando una no se da, se dice. |
+| **Verificar** | La teoría contra el experimento. Después se **rompe una hipótesis**, y se mira qué deja de valer. |
+| **Resultados** | Una tabla. Es lo que hay que consultar al volver. |
+| **De vuelta** | La respuesta a la pregunta. |
+| **Más allá** | Dónde más aparece, y lo que no se sabe. |
+| **Qué ganamos** | Qué dio el experimento, qué dio la teoría, y la única idea que hay que recordar. |
+
+Después vienen seis ejercicios, tres de los cuales se corrigen solos, y las referencias.
+
+## Qué hay en cada parte, y por qué está
+
+### Repetir una regla
+
+*La tecla del coseno, pescar un poco más, una población que salta.*
+
+Lo más sencillo que se puede hacer con una regla es repetirla. Al principio, para llegar a un sitio y quedarse: cuándo ocurre y por qué. Después se mueve un número de la regla, muy poco a poco, y se busca el momento en que **todo cambia**. El tercer capítulo sigue moviéndolo hasta que ya no se entiende nada. Ahí empieza el resto del libro.
+
+### Caos
+
+*Un decimal de menos, si hay un ciclo de tres, escribirlo con dos letras.*
+
+Tres miradas a lo mismo. La primera **mide** la imprevisibilidad, con un número. La segunda demuestra un teorema precioso: un ciclo de tres pasos obliga a que haya ciclos de todos los tamaños. La tercera traduce las órbitas a palabras de dos letras, y lo que parecía un lío se vuelve casi evidente. Al final de esta parte se puede por fin decir qué **es** el caos.
+
+### A la larga
+
+*Dónde pasa el tiempo, dar vueltas sin repetir, el gato que vuelve.*
+
+Si no se puede saber dónde estará, ¿se puede saber algo? Sí: cuánto tiempo pasará en cada sitio. Es la **teoría ergódica**, y aquí se hace con las manos. El segundo capítulo está para evitar un malentendido, porque hay sistemas que no se repiten nunca y no son caóticos. Y el tercero trae una paradoja: casi todo vuelve.
+
+### El tiempo sin saltos
+
+*Un paso demasiado largo, zorros y conejos, un latido que se sostiene.*
+
+La naturaleza no va a pasos. Aquí el tiempo fluye y las reglas son **ecuaciones diferenciales**. Pero el ordenador sí va a pasos, y eso trae sus propios sustos. Con dos variables aparecen las oscilaciones, y con ellas dos clases de ritmos: los que recuerdan cómo empezaron y los que no.
+
+### El caos en el mundo
+
+*El tiempo que hará, estirar y doblar, relojes que se ponen de acuerdo, ¿azar o regla?*
+
+Con tres variables vuelve el caos, y esta vez es el de la atmósfera. Después se mira de cerca la figura que dibuja y con qué dos gestos se fabrica. El penúltimo capítulo va en dirección contraria: cómo muchos sistemas distintos acaban en **orden**. Y el último da la vuelta al libro. Ya no tenemos la regla, sino solo los datos, y hay que averiguar si había una.
+
+### Los apéndices
+
+Son de consulta: [las matemáticas que se usan](../Matematicas_que_se_Usan/index.html), con el lugar donde hacen falta; [simular en Julia](../Simular_en_Julia/index.html), para cambiar los experimentos; y [más allá](../Mas_Alla_del_Caos/index.html), para quien quiera seguir: los tres cuerpos, las islas de orden, cómo se controla el caos y de dónde sale el $4.669$.
+
+## Qué no hay, y por qué
+
+- **Efecto mariposa para todo.** El caos no explica la bolsa, ni la historia, ni tu vida. Donde hay un modelo, se dice cuánto se fía uno de él.
+- **Fractales por su cuenta.** Salen dos o tres, porque el caos los deja a su paso. Para verlos de cerca está el libro [Fractales y procesos iterados](https://fsancho.github.io/Fractales-y-Procesos-Iterados/).
+- **Un curso de ecuaciones diferenciales.** No se enseña a resolverlas con fórmulas, sino a saber qué hacen cuando no hay fórmula.
+- **Resultados sin demostrar** presentados como si lo estuvieran. Si algo solo se enuncia, el texto lo dice, y dónde encontrar el resto.
+
+## Qué hace falta saber
+
+Derivadas, y qué significan. Para la segunda mitad, algo de integrales y qué es una matriz de dos por dos. Todo lo demás se explica cuando llega o está en [el apéndice](../Matematicas_que_se_Usan/index.html).
+
+Programar ayuda, y no es imprescindible. Los bloques de código se pueden leer como quien lee una receta, y ejecutar sin cambiarlos.
+
+## Cómo leerlo
+
+**La primera vez, en orden.** Cada capítulo usa los anteriores y casi nunca los siguientes. Cuando anuncia algo que vendrá, no hace falta para seguir.
+
+**Apuesta antes de mirar.** La intuición falla mucho en este tema, y solo te darás cuenta si la has puesto por escrito.
+
+**Toca el código.** Los bloques enseñan un resultado guardado. Con [el servidor del libro](../../Julia/empieza.html) en tu ordenador se pueden cambiar y volver a ejecutar.
+
+**No te saltes «Romper una hipótesis».** Es donde se entiende para qué sirve cada condición.
+
+Hay también caminos más cortos:
+
+| Si buscas… | Lee |
+|---|---|
+| Qué es el caos | [La tecla del coseno](../La_Tecla_del_Coseno/index.html), [una población que salta](../Una_Poblacion_que_Salta/index.html), [un decimal de menos](../Un_Decimal_de_Menos/index.html) y [escribirlo con dos letras](../Escribirlo_con_Dos_Letras/index.html) |
+| Solo ecuaciones | [Un paso demasiado largo](../Un_Paso_Demasiado_Largo/index.html), [zorros y conejos](../Zorros_y_Conejos/index.html), [un latido](../Un_Latido_que_se_Sostiene/index.html) y [el tiempo que hará](../El_Tiempo_que_Hara/index.html) |
+| Teoría ergódica | [Escribirlo con dos letras](../Escribirlo_con_Dos_Letras/index.html), [dónde pasa el tiempo](../Donde_Pasa_el_Tiempo/index.html), [dar vueltas](../Dar_Vueltas_sin_Repetir/index.html) y [el gato](../El_Gato_que_Vuelve/index.html) |
+| Poblaciones y pesca | [Pescar un poco más](../Pescar_un_Poco_Mas/index.html), [una población que salta](../Una_Poblacion_que_Salta/index.html) y [zorros y conejos](../Zorros_y_Conejos/index.html) |
+| Trabajar con datos | [Un decimal de menos](../Un_Decimal_de_Menos/index.html), [estirar y doblar](../Estirar_y_Doblar/index.html) y [¿azar o regla?](../Azar_o_Regla/index.html) |
+
+Si en uno de esos caminos algo no te suena, el [mapa de conceptos](../../Mapa/index.html) dice dónde se explica y qué hay que saber antes.
+
+## Una última cosa
+
+Durante tres siglos se dio por hecho que conocer las leyes y conocer el futuro eran la misma cosa. No lo son. Hay leyes de una línea cuyo futuro no se puede calcular, y sistemas complicadísimos que acaban siempre igual. Lo que nos gustaría que quedara es la costumbre de separar las tres preguntas que este libro repite: **¿adónde va?, ¿depende de cómo empiece?, y si no puedo saberlo, ¿qué es lo que sí puedo saber?**
+
+Empecemos por el principio, con una calculadora y [la tecla del coseno](../La_Tecla_del_Coseno/index.html).

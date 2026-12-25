@@ -1,0 +1,321 @@
+<meta charset="utf-8" lang="es"><script>libroLive = {folder: 'Julia/Librerias'};</script><script src="../../md/tema.js" markdeep="2"></script><plaintext>
+# Si hay un ciclo de tres
+
+En 1975 se publicó un artículo de ocho páginas con un título que parecía una broma: «Periodo tres implica caos». Dice que si una regla continua, de números, tiene tres que se persiguen, $a \to b \to c \to a$, entonces tiene ciclos de **todas** las longitudes: de cinco, de mil, de un millón. En este capítulo lo demostramos con poco más que un lápiz.
+
+## El problema
+
+!!!note: Tres números que se persiguen
+   De una regla solo te dicen que es continua y que lleva $1$ a $2$, $2$ a $3$ y $3$ a $1$. **¿Tiene algún ciclo de longitud cinco?**
+
+Parece que faltan datos. Entre $1$ y $3$ la regla puede hacer lo que quiera, y no nos dicen qué hace. Pero la pregunta tiene respuesta, y es la misma para todas las reglas así.
+
+## La idea
+
+:::pieza flechas
+
+La regla más sencilla que pasa por esos puntos los une con rectas. Mueve la longitud. Con el ciclo de tres aparece uno de cada. Ahora prueba con el primer ciclo de cuatro: solo hay de longitudes $1$, $2$ y $4$. Y con el de cinco falta **una** longitud. ¿Cuál?
+
+A un lado, los tramos entre un número y el siguiente. Con el ciclo de tres, el tramo $A$ va de $1$ a $2$. Sus extremos van a $2$ y a $3$, así que un paso después $A$ tapa entero al tramo $B$, haga lo que haga la regla por el camino. Los extremos de $B$ van a $3$ y a $1$: tapa a $A$ **y** a $B$.
+
+!!!observacion: La idea
+   Olvídate de los puntos y sigue los **tramos**. Si un tramo tapa a otro, hay puntos que pasan del uno al otro. Y cada paseo por las flechas que vuelve al principio esconde un punto que también vuelve, en ese número de pasos. Si el paseo no es otro más corto repetido, casi siempre es un ciclo de esa longitud.
+
+## Experimentar
+
+Miremos una regla de verdad con un ciclo de tres: la logística en su ventana, $r = 3.83$.
+
+!!!code: Pruébalo: los ciclos escondidos
+   ~~~~ Julia live
+   include("Logistica.jl"); include("Periodos.jl")
+   using Printf, LinearAlgebra
+
+   for r in (3.5, 3.83)
+       f = logistica(r)
+       println("r = $r. Si se deja correr, acaba en ", length(ciclo(f, 0.37)),
+               " valores. Ciclos que hay:")
+       for m in 1:8
+           cs = ciclos(f, m, 0.01, 0.99)
+           atraen = count(c -> abs(multiplicador(f, c)) < 1, cs)
+           println("   de $m: ", length(cs), atraen > 0 ? "  (uno atrae)" : "")
+       end
+   end
+   ~~~~
+
+(No se cuenta el punto fijo $0$.) En la ventana de tres hay ciclos de **todas** las longitudes, y cada vez más. Pero solo uno atrae, y es el único que se ve al dejar correr la población. Los demás repelen: están ahí y nadie cae en ellos por casualidad.
+
+Con $r = 3.5$ hay de $1$, de $2$ y de $4$, y nada más. ¿Qué tiene de especial el tres?
+
+## La teoría
+
+Diremos que un intervalo $I$ **tapa** a otro $J$, y lo escribiremos $I \to J$, si $f(I)$ contiene a $J$. Hacen falta tres observaciones sobre las funciones continuas. Las tres son el mismo hecho: para ir de un sitio a otro hay que pasar por en medio.
+
+!!!lema:#tapa-a-si Taparse a sí mismo
+   Si $I \to I$, la regla tiene un punto fijo en $I$.
+
+!!!demo: Demostración
+   Sea $I = [a, b]$. Hay puntos $u$ y $v$ de $I$ con $f(u) = a$ y $f(v) = b$. Entonces $f(u) - u \le 0$ y $f(v) - v \ge 0$. Entre $u$ y $v$, la función $f(x) - x$ se anula.
+
+!!!lema:#justo Recortar para tapar justo
+   Si $I \to J$, hay un intervalo cerrado $K$ dentro de $I$ con $f(K) = J$, ni más ni menos.
+
+!!!demo: Demostración
+   Sea $J = [c, d]$, y $u, v$ puntos de $I$ con $f(u) = c$, $f(v) = d$. Supongamos $u < v$ (el otro caso es igual). Sea $u'$ el **último** punto de $[u, v]$ en el que $f$ vale $c$, y $v'$ el **primero** después de $u'$ en el que vale $d$. En $K = [u', v']$ la función va de $c$ a $d$, así que toma todos los valores intermedios. Y no toma ninguno más: si pasara por debajo de $c$ tendría que volver a valer $c$, y si pasara por encima de $d$, habría valido $d$ antes.
+
+!!!lema:#paseo Un paseo que vuelve
+   Si $I_0 \to I_1 \to \dots \to I_{m-1} \to I_0$, hay un punto $x$ de $I_0$ con $f^m(x) = x$ que en el paso $k$ está en $I_k$, para cada $k < m$.
+
+!!!demo: Demostración
+   Se recorta empezando por el final. Hay un $K_{m-1}$ dentro de $I_{m-1}$ que cae justo sobre $I_0$. Como $I_{m-2}$ tapa a $I_{m-1}$, tapa también a $K_{m-1}$, y hay un $K_{m-2}$ dentro que cae justo sobre él. Así hasta un $K_0$ dentro de $I_0$. Sus puntos visitan los tramos en el orden pedido, y $f^m(K_0) = I_0$, que contiene a $K_0$. Por el [[#tapa-a-si]], aplicado a $f^m$, hay en $K_0$ un punto fijo de $f^m$.
+
+Con esto, el teorema es un paseo.
+
+!!!teorema:#tres Li y Yorke
+   Si $f$ es continua en un intervalo y tiene un ciclo de longitud $3$, tiene ciclos de todas las longitudes.
+
+!!!demo: Demostración
+   Sean $a < b < c$ los tres números. Supongamos que $a \to b \to c \to a$ (si van en el otro sentido, se repite lo mismo mirándose en un espejo). Sea $A = [a, b]$ y $B = [b, c]$. Los extremos de $A$ van a $b$ y $c$, luego $A \to B$. Los de $B$ van a $c$ y $a$, luego $B \to A$ y $B \to B$.
+
+   **Longitud 1.** Como $B \to B$, hay un punto fijo.
+
+   **Longitud $m$, con $m \ne 3$.** Se da el paseo que está $m - 1$ pasos en $B$, luego uno en $A$, y vuelve:
+   $$\underbrace{B \to B \to \dots \to B}_{m - 1} \to A \to B .$$
+   El [[#paseo]] da un punto $x$ de $B$ con $f^m(x) = x$, que está en $B$ hasta el paso $m - 2$ y en $A$ en el paso $m - 1$. Falta ver que no vuelve **antes**.
+
+   Si volviera antes, su órbita no tendría más puntos que los de los pasos $0$ a $m - 2$, que están todos en $B$. Entonces $f^{m-1}(x)$ estaría en $A$ y también en $B$, y sería $b$, lo único que comparten. Un paso después se está en $x$, así que $x = f(b) = c$. Y el paso $1$ de su órbita es $f(c) = a$. Pero si $m > 3$, en el paso $1$ se está en $B$, y $a$ no es de $B$. Y si $m = 2$, el paso $1$ es $f^{m-1}(x)$, que hemos dicho que es $b$. En los dos casos, imposible.
+
+   **Longitud 3.** Es el que nos dan.
+
+Volvamos a leer lo que dice. No sabemos nada de la regla salvo tres valores y que es continua, y **deducimos** que hay un punto que tarda exactamente un millón de pasos en volver.
+
+### El orden de Sharkovski
+
+Once años antes, en Kiev, Oleksandr Sharkovski había demostrado algo más general, en ruso y en una revista ucraniana, y casi nadie en occidente se había enterado [@sharkovsky1995]. Todos los números se pueden poner en una fila:
+
+$$3 \rhd 5 \rhd 7 \rhd \dots \rhd 2\cdot 3 \rhd 2\cdot 5 \rhd \dots \rhd 4\cdot 3 \rhd 4 \cdot 5 \rhd \dots \rhd 8 \rhd 4 \rhd 2 \rhd 1 .$$
+
+Primero los impares, luego sus dobles, los dobles de los dobles… y al final las potencias de dos, al revés.
+
+!!!teorema:#sharkovski Sharkovski
+   Si $f$ es continua en un intervalo y tiene un ciclo de longitud $p$, tiene ciclos de todas las longitudes que van **detrás** de $p$ en la fila. Y no obliga a más: para cada $p$ hay una regla que tiene esas longitudes y ninguna de las anteriores.
+
+No lo demostramos entero: es el mismo método, con más cuidado. El tres es el primero de la fila, y por eso obliga a todos.
+
+Las potencias de dos están al final, en el orden en que aparecían en [Una población que salta](../Una_Poblacion_que_Salta/index.html): primero $1$, luego $2$, $4$, $8$… No puede ser de otra manera. Mientras no hay más que esas, la regla es tranquila.
+
+## Verificar
+
+### Lo que los teoremas predicen
+
+Para la regla de trozos rectos del ciclo de tres, los puntos que vuelven tras $m$ pasos se pueden **contar** sin buscarlos: hay uno por cada paseo cerrado de $m$ flechas. (Vale siempre que la regla repetida no tenga pendiente $1$ en ningún trozo.) Y los paseos se cuentan multiplicando la tabla de las flechas por sí misma.
+
+!!!code: Pruébalo: paseos y puntos
+   ~~~~ Julia live
+   v = [2, 3, 1]
+   f = a_trozos(v)
+   println("las flechas: ", tapa(v))
+   println(" m   paseos cerrados   puntos que vuelven")
+   for m in 1:10
+       # (los picos 1, 2 y 3 vuelven cada tres pasos sin cruzar la diagonal)
+       picos = m % 3 == 0 ? 3 : 0
+       @printf("%2d %15d %18d\n", m, tr(tapa(v)^m),
+               length(vuelven(f, m, 1, 3)) + picos)
+   end
+   ~~~~
+
+Cada número de la lista es la suma de los dos anteriores. Crece como $1.618^m$, con el número áureo.
+
+!!!code: Pruébalo: el orden, con todos los ciclos de cinco
+   Hay $24$ maneras de perseguirse cinco números. Para cada una, qué longitudes salen hasta $8$, y si respetan la fila.
+
+   ~~~~ Julia live
+   function permutaciones(xs)
+       length(xs) <= 1 && return [xs]
+       return [[x; r] for x in xs for r in permutaciones(filter(!=(x), xs))]
+   end
+   cuentas = Dict{Vector{Int}, Int}()
+   for orden in permutaciones([2, 3, 4, 5])
+       vuelta = [1; orden]                       # 1 → … → 1
+       v = zeros(Int, 5)
+       for k in 1:5
+           v[vuelta[k]] = vuelta[k%5+1]
+       end
+       g = a_trozos(v)
+       hay = [m for m in 1:8 if m == 5 ||
+              !isempty(ciclos(g, m, 1, 5; trozos = 20_000))]
+       bien = all(q in hay for p in hay for q in 1:8 if obliga(p, q))
+       bien || println("¡no respeta la fila! ", v)
+       cuentas[hay] = get(cuentas, hay, 0) + 1
+   end
+   for (hay, n) in cuentas
+       println(n, " reglas con longitudes ", join(hay, " "))
+   end
+   ~~~~
+
+En todas hay de todo salvo, en dos de ellas, el $3$. Es lo que dice la fila: del $5$ para atrás, solo está el $3$.
+
+### Romper una hipótesis: un corte
+
+La demostración usa la continuidad en cada línea. Quitémosla.
+
+!!!code: Pruébalo: con un salto
+   La regla «suma un tercio y quita la parte entera» tiene muchos ciclos de tres.
+
+   ~~~~ Julia live
+   g(x) = mod(x + 1//3, 1)
+   for x in (0//1, 1//10, 2//7)
+       println(x, " → ", join(orbita(g, x, 3)[2:end], " → "))
+   end
+   longitudes = Set(findfirst(k -> iterar(g, x, k) == x, 1:20)
+                    for x in 0//1:1//97:96//97)
+   println("longitudes que hay: ", collect(longitudes))
+   ~~~~
+
+**Todos** los puntos están en un ciclo de tres, y no hay ninguno de otra longitud. Al haber un corte en $\frac23$, un tramo que contiene al corte no tapa lo que hay entre sus extremos: se rompe en dos trozos. Falla el primer paso de la demostración: los extremos de $B$ van a $\frac23$ y a $0$, y aun así $B$ no tapa ni a $A$ ni a $B$.
+
+### Romper otra: salir de la recta
+
+Esa misma regla no tiene ningún corte si se dibuja en una **circunferencia**: es girar un tercio de vuelta. Es continua, y solo tiene ciclos de tres. Lo que falla ahora es que «pasar por en medio» no está claro, porque para ir de un punto a otro hay dos caminos. Tampoco funciona en el plano, donde basta girar $120$ grados. El teorema es de la **recta**, y solo de ella.
+
+## Resultados
+
+| Si una regla continua en un intervalo tiene un ciclo de… | entonces tiene… |
+|---|---|
+| cualquier longitud | un punto fijo |
+| $3$ | de todas las longitudes |
+| $5$ | de todas, salvo quizá $3$ |
+| $6$ | de todas las pares, y $1$; quizá ninguna otra impar |
+| $4$ | $1$ y $2$; quizá nada más |
+
+## De vuelta a los tres números
+
+Sí: la regla tiene un ciclo de longitud cinco, sea la que sea. Está en el paseo $B \to B \to B \to B \to A \to B$. No sabemos cuáles son sus cinco números, porque eso sí depende de la regla. Que **existen** no depende de nada.
+
+Li y Yorke demostraron además otra cosa, que es la que justifica el título. En una regla así hay una colección inmensa de comienzos, tantos como números reales, que dos a dos se acercan tanto como se quiera infinitas veces, y otras tantas se separan. Ni se juntan ni se olvidan [@li1975]. Fue la primera vez que la palabra **caos** significó algo en un teorema.
+
+Con cuidado, eso sí. En $r = 3.83$ hay todo eso, y sin embargo casi todas las poblaciones acaban mansamente en el ciclo de tres que atrae. El caos del teorema existe, pero puede ocupar un sitio de tamaño **cero**. Para hablar del caos que se ve hace falta otra definición, y la damos en [Escribirlo con dos letras](../Escribirlo_con_Dos_Letras/index.html).
+
+## Más allá del tres
+
+### Cuántos ciclos hay
+
+Si los puntos que vuelven tras $m$ pasos crecen como $e^{hm}$, el número $h$ se llama **entropía topológica**. Con $r = 3.5$ es cero. En la regla del ciclo de tres es $\ln 1.618 = 0.481$, y ninguna regla con un ciclo de tres puede bajar de ahí. Mide cuántas historias distintas caben en la regla, se vean o no.
+
+### Un dibujo que demuestra
+
+La demostración ha convertido una pregunta sobre funciones en una pregunta sobre **flechas** entre unos pocos tramos. Es una manera de trabajar que se repite en toda la teoría: partir el espacio en trozos, mirar cuál tapa a cuál, y olvidarse de lo demás.
+
+## Qué ganamos
+
+!!!note: Lo que dio el experimento
+   Que en una regla con un comportamiento aburrido hay muchos ciclos que nadie ve (diecisiete, solo hasta longitud ocho), y que el orden en que aparecen las longitudes no es el de contar.
+
+!!!note: Lo que dio la teoría
+   - **Existencia sin buscar.** Se sabe que hay un ciclo de un millón sin dar ninguno de sus puntos.
+   - **Una fila** que ordena los números de una manera que nadie esperaba.
+   - **Su límite.** Vale en la recta y con continuidad, y no dice qué se verá.
+
+Si de este capítulo recuerdas una sola cosa, que sea esta: **sigue los tramos, no los puntos: si un tramo tapa a otro, alguien hace ese viaje**.
+
+## Ejercicios
+
+!!!ejercicio:#ej-tapa Las flechas
+   De una regla continua conoces sus valores en $1, 2, \dots, n$, en la lista `v`. ¿Tapa **seguro** el tramo de $i$ a $i + 1$ al tramo de $j$ a $j + 1$?
+
+   ~~~~ Julia live ejercicio
+   function seguro_tapa(v, i, j)
+       return false   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   seguro_tapa([2, 3, 1], 1, 2) == true
+   seguro_tapa([2, 3, 1], 1, 1) == false
+   seguro_tapa([2, 3, 1], 2, 1) == true
+   seguro_tapa([3, 4, 2, 1], 2, 2) == true
+   seguro_tapa([3, 4, 2, 1], 3, 3) == false
+   seguro_tapa([3, 4, 2, 1], 3, 2) == false
+   ~~~~
+
+   ~~~~ Julia solucion
+   function seguro_tapa(v, i, j)
+       return min(v[i], v[i+1]) <= j && max(v[i], v[i+1]) >= j + 1
+   end
+   ~~~~
+
+!!!ejercicio:#ej-fila La fila de Sharkovski
+   ¿Va $p$ delante de $q$ en la fila? Supón que son distintos.
+
+   ~~~~ Julia live ejercicio
+   function va_delante(p, q)
+       return p < q   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   va_delante(3, 1000) == true
+   va_delante(9, 5) == false
+   va_delante(7, 6) == true
+   va_delante(8, 4) == true
+   va_delante(4, 6) == false
+   va_delante(10, 12) == true
+   va_delante(2, 12) == false
+   va_delante(12, 2) == true
+   va_delante(1, 3) == false
+   ~~~~
+
+   ~~~~ Julia solucion
+   function va_delante(p, q)
+       a, b = 0, 0
+       while iseven(p)
+           p, a = p ÷ 2, a + 1
+       end
+       while iseven(q)
+           q, b = q ÷ 2, b + 1
+       end
+       p == 1 && q == 1 && return a > b
+       p == 1 && return false
+       q == 1 && return true
+       return a == b ? p < q : a < b
+   end
+   ~~~~
+
+!!!ejercicio:#ej-paseos Contar paseos
+   En la regla del ciclo de tres, $A \to B$, $B \to A$ y $B \to B$. ¿Cuántos paseos de $m$ flechas hay que acaben donde empezaron?
+
+   ~~~~ Julia live ejercicio
+   function paseos(m)
+       return 0   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   paseos(1) == 1
+   paseos(2) == 3
+   paseos(3) == 4
+   paseos(10) == 123
+   paseos(40) == 228826127
+   ~~~~
+
+   ~~~~ Julia solucion
+   function paseos(m)
+       a, b = 2, 1            # con 0 flechas, 2; con 1, 1
+       for _ in 1:m-1
+           a, b = b, a + b
+       end
+       return b
+   end
+   ~~~~
+
+!!!ejercicio:#ej-fijo Cualquier ciclo da un punto fijo
+   Demuestra que una regla continua en un intervalo que tiene algún ciclo tiene un punto fijo. (Pista: el menor número del ciclo sube y el mayor baja.)
+
+!!!ejercicio:#ej-cuatro Cuatro sin más
+   Dibuja las flechas del ciclo $1 \to 3 \to 2 \to 4 \to 1$ y explica, mirando los paseos, por qué la regla de trozos rectos no tiene ciclos de longitud $3$.
+
+!!!ejercicio:#ej-cuantos-m Cuántos ciclos de cada longitud
+   En la regla del ciclo de tres vuelven $11$ puntos tras $5$ pasos. ¿Cuántos **ciclos** de longitud $5$ hay? ¿Y de longitud $7$, sabiendo que vuelven $29$? ¿Por qué con $6$ hay que tener más cuidado?
+
+## Referencias
+
+<div class="referencias" data-lecturas="devaney2018,strogatz2018"></div>

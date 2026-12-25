@@ -1,0 +1,308 @@
+<meta charset="utf-8" lang="es"><script>libroLive = {folder: 'Julia/Librerias'};</script><script src="../../md/tema.js" markdeep="2"></script><plaintext>
+# Zorros y conejos
+
+Durante la Primera Guerra Mundial casi no se pescó en el Adriático. Umberto D'Ancona, que estudiaba las ventas de pescado de sus puertos, encontró algo raro: en esos años había subido mucho la **proporción de tiburones y rayas**. En Fiume, del $12$ % en 1914 al $36$ % en 1918. Si se pesca menos, hay más peces de todas clases. ¿Por qué salen ganando justo los que se comen a los demás? Se lo preguntó a su futuro suegro, el matemático Vito Volterra.
+
+## El problema
+
+!!!note: Menos pesca, más tiburones
+   Hay presas y hay depredadores, y se pescan los dos por igual. **¿A quién beneficia que se pesque menos?**
+
+Lo contamos con zorros y conejos, que es como se cuenta siempre.
+
+## La idea
+
+:::pieza presas
+
+Empieza por el dibujo de la izquierda, y pulsa «En marcha». Cada punto es una situación: cuántos conejos y cuántos zorros. Con muchos conejos, crecen los zorros; con muchos zorros, caen los conejos; sin conejos, los zorros mueren de hambre; y sin zorros los conejos vuelven. La vuelta se cierra **exactamente**. Pulsa en otro sitio, y se cierra otra distinta. Sube ahora la caza y fíjate en la cruz.
+
+!!!observacion: La idea
+   Con dos poblaciones, mirar cada una por su lado engaña. Hay que mirar el **plano**: el estado es un punto, las ecuaciones le ponen una flecha, y el futuro es seguir las flechas. En el plano sí se puede dar vueltas.
+
+## Experimentar
+
+Las ecuaciones de Volterra, que Alfred Lotka había escrito por su cuenta un poco antes, son
+
+$$x' = a x - b x y, \qquad y' = -c y + d x y .$$
+
+Los conejos $x$ crecen solos y los zorros $y$ mueren solos. Los encuentros, tantos como $xy$, quitan a unos y dan a otros. Tomamos $a = 1$, $b = 0.05$, $c = 0.5$ y $d = 0.005$, con el tiempo en años.
+
+!!!code: Pruébalo: desde varios comienzos
+   ~~~~ Julia live
+   include("Presas.jl")
+   using Printf, Statistics
+
+   for comienzo in ((90.0, 20.0), (60.0, 20.0), (20.0, 20.0), (5.0, 20.0))
+       vidas = seguir(presas(), comienzo, 200)
+       conejos, zorros = first.(vidas), last.(vidas)
+       vueltas = subidas(conejos, 0.01, 100)
+       @printf("desde %2.0f conejos: hasta %4.0f y %3.0f zorros; ",
+               comienzo[1], maximum(conejos), maximum(zorros))
+       @printf("cada vuelta, %5.2f años\n", mean(diff(vueltas)))
+   end
+   ~~~~
+
+Cuanto más lejos se empieza, más grandes y más lentas las oscilaciones. Ahora, las medias a lo largo de vueltas completas, con y sin caza.
+
+!!!code: Pruébalo: las medias de una vuelta
+   ~~~~ Julia live
+   function medias(comienzo, caza)
+       vidas = seguir(presas(; caza), comienzo, 200)
+       conejos, zorros = first.(vidas), last.(vidas)
+       centro = 200 * (0.5 + caza)
+       v = round.(Int, subidas(conejos, 0.01, centro) ./ 0.01) .+ 1
+       return mean(conejos[v[1]:v[end]]), mean(zorros[v[1]:v[end]])
+   end
+   println("comienzo      caza   conejos   zorros")
+   for caza in (0, 0.2, 0.4), comienzo in ((60.0, 20.0), (20.0, 10.0))
+       x, y = medias(comienzo, caza)
+       @printf("(%2.0f, %2.0f)     %.1f %9.1f %8.1f\n", comienzo..., caza, x, y)
+   end
+   ~~~~
+
+Las medias **no dependen del comienzo**. Y al cazar más, de media hay menos zorros y **más conejos**. ¿Por qué?
+
+## La teoría
+
+### Las flechas del plano
+
+Hay dos sitios donde nada cambia. Uno es $(0, 0)$. En el otro, los conejos justos mantienen a los zorros justos:
+
+$$x^* = \frac cd, \qquad y^* = \frac ab .$$
+
+Con nuestros números, $100$ conejos y $20$ zorros. Mira qué raro: la cantidad de **conejos** de equilibrio depende solo de los números de los zorros, y al revés.
+
+### Algo que no cambia
+
+!!!teorema:#conservada Las vueltas se cierran
+   La cantidad
+   $$V(x, y) = d x - c \ln x + b y - a \ln y$$
+   se conserva a lo largo de cada solución, y todas las soluciones con $x, y > 0$ son periódicas.
+
+!!!demo: Demostración
+   Derivando respecto al tiempo,
+   $$V' = \left(d - \frac cx\right) x' + \left(b - \frac ay\right) y' = (dx - c)(a - by) + (by - a)(dx - c) = 0 .$$
+
+   Así que cada solución vive en una curva de nivel de $V$. ¿Cómo son? La función $dx - c \ln x$ es convexa, tiene su mínimo en $x^*$ y se va a infinito en el $0$ y en el infinito. La otra parte, igual con $y^*$. La suma tiene forma de cuenco, con el fondo en $(x^*, y^*)$, y las curvas de nivel de un cuenco así son curvas cerradas alrededor del fondo. En ellas no hay equilibrios, de modo que la velocidad no baja de un cierto valor positivo: la solución recorre la curva entera, vuelve al punto de partida, y desde ahí repite.
+
+Es como la energía de un péndulo sin rozamiento: la que tengas al empezar es la que tendrás.
+
+### Las medias
+
+!!!teorema:#medias Las medias de una vuelta son el equilibrio
+   En cada solución periódica, la media de $x$ durante una vuelta es $\dfrac cd$ y la de $y$ es $\dfrac ab$.
+
+!!!demo: Demostración
+   La primera ecuación dice que $\frac{x'}{x} = a - b y$. La parte izquierda es la derivada de $\ln x$. Integrando en una vuelta completa, de duración $P$, $\ln x$ vuelve a su valor: $0 = aP - b\int_0^P y\, dt$. Es decir, la media de $y$ es $\frac ab$. Con la otra ecuación sale la de $x$.
+
+!!!teorema:#principio Principio de Volterra
+   Si se retira una parte $e$ de las dos poblaciones, con $e < a$, la media de las presas **sube** a $\dfrac{c + e}{d}$ y la de los depredadores **baja** a $\dfrac{a - e}{b}$.
+
+!!!demo: Demostración
+   Las ecuaciones con caza son las mismas con $a - e$ en lugar de $a$ y $c + e$ en lugar de $c$.
+
+La caza quita a los conejos crecimiento y a los zorros vida. Pero la cantidad de conejos la fija lo que necesitan los zorros para aguantar, y ahora necesitan más.
+
+### Cualquier equilibrio en el plano
+
+Las ecuaciones de Volterra tienen la suerte de $V$. En general no hay nada parecido, y lo que se hace es mirar **de cerca** el equilibrio, donde el **campo** (las flechas del plano) es casi una matriz: la de las cuatro derivadas,
+
+$$A = \begin{pmatrix} \partial x'/\partial x & \partial x'/\partial y \\ \partial y'/\partial x & \partial y'/\partial y \end{pmatrix} .$$
+
+!!!teorema:#traza Traza y determinante
+   Sea $\tau$ la traza de $A$ y $\Delta$ su determinante.
+
+   - Si $\Delta < 0$, el equilibrio es una **silla**: se acerca en una dirección y se aleja en otra.
+   - Si $\Delta > 0$ y $\tau < 0$, atrae; si $\tau > 0$, repele. Dando vueltas (**foco**) si $\tau^2 < 4\Delta$, y sin darlas (**nodo**) si no.
+   - Si $\Delta > 0$ y $\tau = 0$, la matriz sola daría vueltas cerradas (**centro**), pero no decide lo que hacen las ecuaciones.
+
+!!!demo: Idea de la demostración
+   Los autovalores de $A$ suman $\tau$ y multiplican $\Delta$: son $\frac{\tau \pm \sqrt{\tau^2 - 4\Delta}}{2}$. Cada uno da un movimiento $e^{\lambda t}$, que se aleja o se acerca según el signo de su parte real, y da vueltas si tiene parte imaginaria. Si ninguna parte real es cero, los términos que hemos despreciado cerca del equilibrio son demasiado pequeños para cambiar el signo. Si es cero, bastan para inclinar la balanza.
+
+En nuestro equilibrio, $A = \begin{pmatrix} 0 & -\frac{bc}{d} \\ \frac{da}{b} & 0\end{pmatrix}$: traza cero, determinante $ac$. Es el caso dudoso, y lo resuelve $V$. Las vueltas pequeñas duran $\frac{2\pi}{\sqrt{ac}} = 8.89$ años.
+
+## Verificar
+
+### Lo que la teoría predice
+
+!!!code: Pruébalo: equilibrio, periodo y medias
+   ~~~~ Julia live
+   println("equilibrio: ", equilibrio_presas())
+   A = jacobiana(presas(), equilibrio_presas())
+   println("tipo: ", tipo_equilibrio(A), ";  en (0, 0): ",
+           tipo_equilibrio(jacobiana(presas(), (0.0, 0.0))))
+   cerca = first.(seguir(presas(), (99.0, 20.0), 100))
+   @printf("periodo cerca: %.3f; 2π/√(ac) = %.3f\n",
+           mean(diff(subidas(cerca, 0.01, 100))), 2π / sqrt(0.5))
+   for caza in (0, 0.2, 0.4)
+       println("con caza ", caza, ", las medias tienen que ser ",
+               round.(equilibrio_presas(; caza); digits = 1))
+   end
+   ~~~~
+
+Coinciden con las del experimento.
+
+### Romper una hipótesis: seguir las flechas con pasos largos
+
+!!!code: Pruébalo: Euler se sale de la curva
+   ~~~~ Julia live
+   figura = plot(xlabel = "conejos", ylabel = "zorros", size = (520, 380))
+   for (nombre, h, paso) in (("Euler, paso 0.05", 0.05, paso_euler),
+                             ("Runge–Kutta, paso 0.05", 0.05, paso_rk4))
+       vidas = seguir(presas(), (60.0, 20.0), 40; h, paso)
+       plot!(figura, first.(vidas), last.(vidas); label = nombre)
+       @printf("%-24s V pasa de %.4f a %.4f\n", nombre,
+               conservada(vidas[1]), conservada(vidas[end]))
+   end
+   figura
+   ~~~~
+
+Con Euler, cada vuelta es mayor que la anterior, y no es casualidad. $V$ tiene forma de cuenco, y Euler avanza por la **tangente** a la curva de nivel. Una recta tangente a la curva de un cuenco siempre sube. Las poblaciones «explotan», y la culpa es del método.
+
+### Romper otra: que haya sitio para todos los conejos
+
+Los conejos sin zorros crecerían sin fin. Eso no pasa en ningún prado. Con sitio para $400$, el crecimiento es $a x\left(1 - \frac{x}{400}\right)$.
+
+!!!code: Pruébalo: un prado con límite
+   ~~~~ Julia live
+   for comienzo in ((60.0, 20.0), (300.0, 5.0))
+       vidas = seguir(presas(; sitio = 400), comienzo, 100)
+       for t in (0, 10, 100)
+           x, y = vidas[100t + 1]
+           @printf("t = %3d: (%5.1f, %4.1f)   ", t, x, y)
+       end
+       println()
+   end
+   A = jacobiana(presas(; sitio = 400), (100.0, 15.0))
+   println("el equilibrio (100, 15) es un ", tipo_equilibrio(A))
+   ~~~~
+
+Se acabaron las vueltas eternas: desde cualquier sitio se cae en espiral al equilibrio. Con el nuevo $y^*$ en la fórmula de $V$, su derivada ya no es cero, sino $-\frac{ad}{400}(x - x^*)^2$: el cuenco tiene ahora rozamiento.
+
+La vuelta cerrada era un caso **frágil**. Un cambio mínimo en la forma de las ecuaciones puede destruirla. Eso no quita el principio de Volterra, que también vale con sitio limitado mientras queden zorros, pero sí avisa: si en la naturaleza vemos ciclos que se mantienen, no pueden deberse solo a esto.
+
+## Resultados
+
+| | Sin límite de sitio | Con límite |
+|---|---|---|
+| Qué se ve | una vuelta cerrada para cada comienzo | una espiral hacia el equilibrio |
+| Amplitud | la que se tenga al empezar | se va a cero |
+| Medias | el equilibrio | el equilibrio |
+| Más caza de los dos | más presas, menos depredadores | igual, mientras queden depredadores |
+
+## De vuelta al Adriático
+
+La guerra redujo $e$. Según el principio, eso favorece a los depredadores, y en el mercado de Fiume su proporción se triplicó. Volterra lo publicó en 1926 [@volterra1926].
+
+Hay que tener cuidado con lo que esto prueba. Un modelo que explica un dato no queda demostrado por ese dato, y las estadísticas de un mercado dependen también de qué se vendía y quién pescaba. Lo que sí deja es una idea que no era evidente y que se ha visto muchas veces: un insecticida que mata por igual a la plaga y a los insectos que se la comen puede acabar aumentando la plaga.
+
+## Más allá del Adriático
+
+### Los linces de Canadá
+
+La Compañía de la Bahía de Hudson anotó durante más de un siglo las pieles que compraba. Las de lince suben y bajan cada diez años, y las de liebre también. Es la figura de todos los libros. Pero en algunos tramos el pico de los linces va **por delante** del de las liebres, como si las liebres se comieran a los linces. Los datos mezclan regiones y cacerías, y en el ciclo cuenta también lo que comen las liebres. Hacen falta más de dos ecuaciones.
+
+### Un ritmo que se recupere
+
+Si se pide un ciclo que no dependa del comienzo y que vuelva tras un susto, ninguna de las dos versiones sirve: una lo recuerda todo y la otra se para. Es lo que buscamos en [Un latido que se sostiene](../Un_Latido_que_se_Sostiene/index.html).
+
+## Qué ganamos
+
+!!!note: Lo que dio el experimento
+   Unas vueltas que se cierran y unas medias que no dependían de dónde se empezaba.
+
+!!!note: Lo que dio la teoría
+   - **Una cantidad que se conserva**, que explica las vueltas sin resolver las ecuaciones.
+   - **Una predicción contra la intuición**: cazar a los dos favorece a la presa.
+   - **Una prueba rápida** para cualquier equilibrio, con dos números.
+
+Si de este capítulo recuerdas una sola cosa, que sea esta: **cuando dos poblaciones dependen una de otra, tocar las dos por igual no las afecta por igual**.
+
+## Ejercicios
+
+!!!ejercicio:#ej-tipo Clasificar un equilibrio
+   Con las cuatro derivadas `a b; c d` de un campo en un equilibrio, di si es `"silla"`, `"atrae"`, `"repele"` o `"dudoso"` (si el determinante o la traza que tendrían que decidir son cero).
+
+   ~~~~ Julia live ejercicio
+   function que_hace(a, b, c, d)
+       return "dudoso"   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   que_hace(1, 0, 0, -1) == "silla"
+   que_hace(-1, 2, -2, -1) == "atrae"
+   que_hace(1, 0, 0, 3) == "repele"
+   que_hace(0, -5, 1, 0) == "dudoso"
+   que_hace(-3, 0, 0, 0) == "dudoso"
+   que_hace(1, 2, 2, 1) == "silla"
+   que_hace(1, -5, 1, -2) == "atrae"
+   ~~~~
+
+   ~~~~ Julia solucion
+   function que_hace(a, b, c, d)
+       traza, det = a + d, a * d - b * c
+       det < 0 && return "silla"
+       (det == 0 || traza == 0) && return "dudoso"
+       return traza < 0 ? "atrae" : "repele"
+   end
+   ~~~~
+
+!!!ejercicio:#ej-campo Con sitio limitado
+   La velocidad `(x', y')` de las ecuaciones con sitio para `K` conejos: $x' = ax\left(1 - \frac xK\right) - bxy$, $\;y' = -cy + dxy$.
+
+   ~~~~ Julia live ejercicio
+   function velocidad(x, y, a, b, c, d, K)
+       return (0.0, 0.0)   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   velocidad(100, 15, 1, 0.05, 0.5, 0.005, 400) == (0, 0)
+   velocidad(400, 0, 1, 0.05, 0.5, 0.005, 400) == (0, 0)
+   velocidad(200, 10, 1, 0.05, 0.5, 0.005, 400) == (0, 5)
+   velocidad(10, 0, 2, 1, 1, 1, 20) == (10, 0)
+   ~~~~
+
+   ~~~~ Julia solucion
+   function velocidad(x, y, a, b, c, d, K)
+       return (a * x * (1 - x / K) - b * x * y, -c * y + d * x * y)
+   end
+   ~~~~
+
+!!!ejercicio:#ej-supervivencia ¿Cuánta caza aguantan?
+   Con sitio para `K` conejos, y cazando la misma parte $e$ de los dos, el equilibrio tiene $x^* = \frac{c + e}{d}$. ¿Cuántos zorros hay en él? (Si sale negativo, devuelve `0`: se han extinguido.)
+
+   ~~~~ Julia live ejercicio
+   function zorros_en_equilibrio(e, a, b, c, d, K)
+       return 0.0   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   zorros_en_equilibrio(0, 1, 0.05, 0.5, 0.005, 400) ≈ 15
+   zorros_en_equilibrio(0.2, 1, 0.05, 0.5, 0.005, 400) ≈ 9
+   abs(zorros_en_equilibrio(0.5, 1, 0.05, 0.5, 0.005, 400)) < 1e-9
+   zorros_en_equilibrio(0.5, 2, 0.1, 1, 0.01, 500) ≈ 9
+   zorros_en_equilibrio(0.9, 1, 0.05, 0.5, 0.005, 400) == 0
+   ~~~~
+
+   ~~~~ Julia solucion
+   function zorros_en_equilibrio(e, a, b, c, d, K)
+       conejos = (c + e) / d
+       return max(0, (a * (1 - conejos / K) - e) / b)
+   end
+   ~~~~
+
+!!!ejercicio:#ej-solo-zorros Cazar solo zorros
+   ¿Qué pasa con las medias si solo se cazan zorros? ¿Y si solo se cazan conejos? El segundo resultado sorprende más.
+
+!!!ejercicio:#ej-euler-sube Euler, siempre hacia fuera
+   Comprueba que $V$ es convexa y que las flechas son tangentes a sus curvas de nivel. Deduce que un paso de Euler, sea cual sea su tamaño, nunca baja el valor de $V$ (mientras no se salga de $x, y > 0$, que es donde $V$ tiene sentido).
+
+!!!ejercicio:#ej-tres Dos que compiten
+   Dos especies comen lo mismo: $x' = x(1 - x - \alpha y)$, $y' = y(1 - y - \alpha x)$. Halla los equilibrios y clasifícalos con $\alpha = 0.5$ y con $\alpha = 2$. ¿Cuándo pueden convivir?
+
+## Referencias
+
+<div class="referencias" data-lecturas="strogatz2018,hirsch2013"></div>

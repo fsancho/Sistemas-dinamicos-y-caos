@@ -1,0 +1,321 @@
+<meta charset="utf-8" lang="es"><script>libroLive = {folder: 'Julia/Librerias'};</script><script src="../../md/tema.js" markdeep="2"></script><plaintext>
+# El gato que vuelve
+
+Echas leche en el café, la remueves, y nadie ha visto nunca que la leche se vuelva a juntar. Sin embargo, hay un teorema de 1890 que dice, más o menos, que **sí** lo hará. En los años sesenta Vladímir Arnold explicaba estas cosas con el dibujo de un gato. Lo removemos hasta que no quede ni rastro, y esperamos.
+
+## El problema
+
+!!!note: Remover un dibujo
+   Un dibujo de $124 \times 124$ cuadros se remueve con una regla fija, siempre la misma, que lleva cada cuadro a otro sitio. A los cuatro pasos parece ruido. **¿Volverá a verse el gato? ¿Cuándo?**
+
+## La idea
+
+:::pieza gato
+
+La regla lleva el cuadro de la columna $x$ y la fila $y$ a la columna $x + y$ y la fila $x + 2y$, y lo que se sale por un lado entra por el otro. Da unos pasos y luego pulsa «Hasta que vuelva». Con $124$ cuadros de lado tarda **quince**. Con $100$, ciento cincuenta; con $101$, veinticinco. En mitad del camino asoman a veces fantasmas del gato.
+
+!!!observacion: La idea
+   La regla no borra ni mezcla colores: solo cambia los cuadros de sitio. Y se puede deshacer. Con un número finito de estados, tarde o temprano se repite uno. Y si cada paso se puede deshacer, el primero que se repite es el del principio.
+
+## Experimentar
+
+!!!code: Pruébalo: remover y esperar
+   ~~~~ Julia live
+   include("Gato.jl")
+   using Printf
+
+   dibujos = map((0, 1, 3, 75, 149, 150)) do n
+       heatmap(remover(cara(100), n); title = "paso $n", yflip = true,
+               color = :bone, colorbar = false, axis = false,
+               aspect_ratio = 1, titlefontsize = 9)
+   end
+   plot(dibujos...; layout = (2, 3), size = (640, 440))
+   ~~~~
+
+!!!code: Pruébalo: cuánto tarda, según el tamaño
+   ~~~~ Julia live
+   for N in (98, 99, 100, 101, 102, 123, 124, 125, 144, 250)
+       @printf("%3d × %3d: vuelve en %3d pasos\n", N, N, periodo_gato(N))
+   end
+   ~~~~
+
+Siempre vuelve, y pronto. Pero sin orden ninguno: un cuadro más de lado puede llevar de $150$ pasos a $25$. ¿Es una casualidad de los cuadros? ¿Y si el dibujo fuera continuo, con infinitos puntos?
+
+## La teoría
+
+### Con un número finito de cuadros
+
+!!!def:#gato La regla del gato
+   En el cuadrado $[0, 1)^2$ con los bordes opuestos pegados,
+   $$F(x, y) = (x + y,\; x + 2y) \bmod 1 .$$
+   En la cuadrícula de $N \times N$, lo mismo con enteros y módulo $N$.
+
+Se puede deshacer: $(u, v) \mapsto (2u - v,\, v - u)$ vuelve atrás. Y es una regla con matriz $\begin{pmatrix}1&1\\1&2\end{pmatrix}$, de determinante $1$: **conserva las áreas**.
+
+!!!teorema:#finito Lo finito que se puede deshacer, vuelve
+   Si un sistema tiene un número finito de estados y su regla se puede deshacer, todos los estados son periódicos.
+
+!!!demo: Demostración
+   Con un número finito de estados, en la órbita de $x$ tiene que haber dos iguales: $f^i(x) = f^j(x)$, con $i < j$. Deshaciendo $i$ pasos, $x = f^{j - i}(x)$.
+
+Eso da para cada cuadro su periodo, y el dibujo entero vuelve en un múltiplo común de todos. El argumento solo asegura un número enorme. Con esta regla el periodo es muchísimo menor: Freeman Dyson y Harold Falk demostraron en 1992 que nunca pasa de $3N$, y que solo llega a serlo cuando $N$ es $10$, $50$, $250$…, el doble de una potencia de $5$ [@dyson1992]. Mira el $250$ de la tabla.
+
+### Con infinitos puntos
+
+El dibujo continuo no vuelve nunca exactamente. Pero hay algo que sí.
+
+!!!teorema:#recurrencia Teorema de recurrencia de Poincaré
+   Si $f$ conserva una probabilidad $\mu$ y $A$ es una zona con $\mu(A) > 0$, casi todos los puntos de $A$ vuelven a $A$, y lo hacen infinitas veces.
+
+!!!demo: Demostración
+   Sea $B$ el conjunto de los puntos de $A$ que **no** vuelven nunca. Mira los conjuntos
+   $$B, \quad f^{-1}(B), \quad f^{-2}(B), \quad f^{-3}(B), \dots$$
+   donde $f^{-n}(B)$ son los puntos que caen en $B$ a los $n$ pasos. No tienen puntos en común: si $x$ estuviera en $f^{-i}(B)$ y en $f^{-j}(B)$, con $i < j$, el punto $f^i(x)$, que es de $B$, volvería a $B$, y por tanto a $A$, en $j - i$ pasos. Contradicción.
+
+   Como $f$ conserva la probabilidad, todos miden lo mismo que $B$. Infinitos conjuntos separados y de igual medida caben en un espacio de medida $1$ solo si esa medida es **cero**.
+
+   Para «infinitas veces»: si un punto vuelve solo un número finito de veces, tras la última está en $B$, así que pertenece a algún $f^{-n}(B)$. Todos juntos siguen midiendo cero.
+
+Es de Henri Poincaré, de su memoria sobre el problema de los tres cuerpos [@poincare1890]. No usa nada más de la regla: ni que sea suave ni que sea sencilla.
+
+### Cuánto se tarda
+
+!!!teorema:#kac Lema de Kac
+   Si además $\mu$ es ergódica y $f$ se puede deshacer, el tiempo **medio** de vuelta a $A$, empezando en $A$, es $\dfrac{1}{\mu(A)}$.
+
+!!!demo: Demostración
+   Sea $A_k$ la parte de $A$ que vuelve por primera vez en $k$ pasos. Sobre cada $A_k$ levanta una torre: $A_k,\, f(A_k),\, \dots,\, f^{k-1}(A_k)$. Los $k$ pisos miden lo mismo.
+
+   Las torres no se pisan: si dos pisos tuvieran un punto en común, deshaciendo pasos encontraríamos un punto de $A$ que vuelve antes de lo que dice su torre. Y todas juntas lo llenan todo, menos un conjunto de medida cero: forman una zona de la que no se sale, y la medida es ergódica. Por tanto,
+   $$\sum_k k\, \mu(A_k) = 1 .$$
+   El tiempo medio de vuelta es esa suma dividida entre $\mu(A)$.
+
+Mark Kac lo publicó en 1947 [@kac1947]. Una zona de una centésima tarda en volver a visitarse cien pasos de media. Una de una billonésima, un billón.
+
+### Por qué parece ruido
+
+El gato se rompe porque la regla **estira**. Los autovalores de la matriz son $\frac{3 \pm \sqrt5}{2}$, es decir, $2.618$ y $0.382$. En cada paso el dibujo se alarga $2.618$ veces en una dirección y se encoge otro tanto en la perpendicular. Tras diez pasos cada mancha es una hebra quince mil veces más larga y otras tantas más fina, que da vueltas al cuadrado. El exponente de Lyapunov es $\ln 2.618 = 0.962$. Es más que sensible:
+
+!!!teorema:#mezcla La regla del gato mezcla
+   Si $A$ y $B$ son dos zonas, la parte de $A$ que está en $B$ tras $n$ pasos tiende a $\mu(B)$ cuando $n \to \infty$.
+
+!!!demo: Idea de la demostración
+   Como en [Dar vueltas sin repetir](../Dar_Vueltas_sin_Repetir/index.html), se mira qué le pasa a una onda $e^{2\pi i (kx + ly)}$. Al aplicar la regla sale otra onda, con frecuencias $(k + l,\, k + 2l)$. Repitiendo, las frecuencias acaban creciendo sin parar, y una frecuencia dada no se repite nunca, salvo la $(0, 0)$. Dos ondas distintas tienen media cero al multiplicarlas, así que a partir de cierto paso lo único que queda en común entre dos dibujos hechos con un número finito de ondas es su color medio. Las zonas se aproximan por dibujos de ese tipo.
+
+La mezcla es eso que hace la cucharilla: tras unos pasos, en cualquier rincón de la taza hay la misma proporción de leche. Mezclar implica ser ergódico, así que Kac se puede usar aquí.
+
+## Verificar
+
+### Lo que la teoría predice
+
+!!!code: Pruébalo: tiempos de vuelta
+   Cuadrados de varios tamaños. Se empieza dentro, al azar, y se cuenta hasta volver.
+
+   ~~~~ Julia live
+   using Random, Statistics
+   Random.seed!(1)
+   println("  lado     1/área    media medida    mediana")
+   for lado in (0.5, 0.2, 0.1, 0.05)
+       dentro((x, y)) = 0.3 <= x < 0.3 + lado && 0.3 <= y < 0.3 + lado
+       comienzos = [(0.3 + lado * rand(), 0.3 + lado * rand())
+                    for _ in 1:20_000]
+       vueltas = [regreso(gato, p, dentro) for p in comienzos]
+       @printf("%6.2f %9.0f %13.1f %11.0f\n", lado, 1 / lado^2,
+               mean(vueltas), median(vueltas))
+   end
+   ~~~~
+
+!!!code: Pruébalo: la mezcla
+   Todo empieza en el cuarto de abajo a la izquierda. ¿Qué parte está en el de arriba a la derecha tras cada paso?
+
+   ~~~~ Julia live
+   nube = [(rand() / 2, rand() / 2) for _ in 1:200_000]
+   for n in 0:7
+       parte = mean(p -> p[1] > 0.5 && p[2] > 0.5, nube)
+       @printf("paso %d: %.4f\n", n, parte)
+       nube .= gato.(nube)
+   end
+   ~~~~
+
+En pocos pasos, $0.25$: el área del cuarto de arriba. Se ha olvidado de dónde venía.
+
+### Los cuadros y los puntos
+
+El dibujo de cuadros vuelve a los $15$ pasos. ¿No decíamos que mezcla? Los cuadros son puntos muy especiales: los de coordenadas $\frac aN$, $\frac bN$. Son todos periódicos, y son densos, pero juntos tienen área cero.
+
+!!!code: Pruébalo: un cuadro y su vecino
+   ~~~~ Julia live
+   cuadro = (31 // 124, 57 // 124)
+   println("el cuadro, tras 15 pasos: ", iterar(gato, cuadro, 15) == cuadro)
+   vecino = (31 / 124 + 1e-4 * sqrt(2), 57 / 124)
+   for n in (0, 5, 10, 15)
+       x, y = iterar(gato, vecino, n)
+       @printf("el vecino, tras %2d pasos: (%.4f, %.4f)\n", n, x, y)
+   end
+   ~~~~
+
+El vecino empieza a poco más de una diezmilésima, y a los quince pasos está lejos de donde salió.
+
+### Romper una hipótesis: que se pierda área
+
+!!!code: Pruébalo: una regla que encoge
+   ~~~~ Julia live
+   encoge((x, y)) = (mod(x + y, 1) / 2, mod(x + 2y, 1))
+   dentro((x, y)) = x > 0.6                    # una zona de área 0.4
+   puntos = [(0.6 + 0.4rand(), rand()) for _ in 1:1000]
+   vuelven = count(p -> regreso(encoge, p, dentro; hasta = 1000) > 0, puntos)
+   println("de 1000 puntos, vuelven ", vuelven)
+   ~~~~
+
+Ninguno. La demostración decía que todos los $f^{-n}(B)$ miden lo mismo; aquí no. Cuando hay rozamiento, hay pérdidas, y la vuelta ya no está asegurada.
+
+### Romper otra: que el espacio sea infinito
+
+La regla $x \mapsto x + 1$ en la recta conserva las longitudes y se puede deshacer. No vuelve nada. La demostración necesitaba que infinitos trozos iguales **no cupieran**; en la recta, caben.
+
+## Resultados
+
+| Hipótesis | Qué vuelve | Cuándo |
+|---|---|---|
+| finito, se puede deshacer | todo, exactamente | cada estado, con su periodo |
+| la regla del gato en $N \times N$ | todo, exactamente | en $3N$ pasos como mucho |
+| conserva una probabilidad | casi todo, a la zona de la que salió | infinitas veces |
+| y además es ergódica (y se puede deshacer) | lo mismo | en $\dfrac{1}{\mu(A)}$ pasos, de media |
+| pierde área, o el espacio es infinito | quizá nada | |
+
+## De vuelta al café
+
+Las moléculas de una taza aislada cumplen las leyes de la mecánica, que conservan el volumen en el espacio de todos los estados posibles. Por Poincaré, la leche se volverá a juntar. A finales del XIX, Ernst Zermelo se lo planteó a Boltzmann como una objeción a la idea de que el desorden siempre crece.
+
+La respuesta está en el lema de Kac. Supón que cada molécula está en una mitad u otra de la caja, la mitad del tiempo en cada una. Que **todas** estén en la izquierda tiene probabilidad $\frac{1}{2^N}$.
+
+!!!code: Pruébalo: cuánto hay que esperar
+   ~~~~ Julia live
+   # si la caja cambiase de estado un billón de veces por segundo
+   for N in (10, 50, 100, 200)
+       años = 2.0^N / 1e12 / 3.15e7
+       @printf("%3d moléculas: %.1e años\n", N, años)
+   end
+   println("edad del universo: 1.4e10 años")
+   ~~~~
+
+Con cien moléculas, más que la edad del universo. En una taza hay unas $10^{25}$. La leche volverá; la taza, no.
+
+## Más allá del gato
+
+### Con cuadros, el ordenador también vuelve
+
+Un ordenador tiene un número finito de estados, así que toda simulación acaba en un ciclo. Es lo que veíamos en [Un decimal de menos](../Un_Decimal_de_Menos/index.html) cuando la regla de doblar se moría en el cero: allí la regla no se podía deshacer, y el final no era el principio.
+
+### Cifrar con caos
+
+Remover una imagen con una regla así se ha propuesto a veces como forma de cifrarla. Sola es muy mala idea: basta con seguir removiendo para que reaparezca. Los cifrados de verdad hacen algo parecido, mezclar y sustituir por turnos, pero con una clave en cada ronda.
+
+## Qué ganamos
+
+!!!note: Lo que dio el experimento
+   Un gato que desaparece y vuelve, en unos tiempos sin orden aparente.
+
+!!!note: Lo que dio la teoría
+   - **Una razón** que no depende de la regla: no cabe otra cosa.
+   - **Un tiempo de espera**: el inverso del tamaño de lo que se espera.
+   - **Una paz** entre Poincaré y el café: volver es seguro, y verlo es imposible.
+
+Si de este capítulo recuerdas una sola cosa, que sea esta: **donde no se pierde nada y no hay adónde ir, todo vuelve; lo que importa es cuánto tarda**.
+
+## Ejercicios
+
+!!!ejercicio:#ej-deshacer Deshacer
+   La regla que deshace un paso del gato en la cuadrícula de $N \times N$: dada la posición `(u, v)`, la que había antes, con coordenadas entre $0$ y $N - 1$.
+
+   ~~~~ Julia live ejercicio
+   function antes((u, v), N)
+       return (0, 0)   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   antes((0, 0), 10) == (0, 0)
+   antes((5, 8), 10) == (2, 3)
+   antes((1, 9), 10) == (3, 8)
+   all(antes((mod(x + y, 7), mod(x + 2y, 7)), 7) == (x, y) for x in 0:6, y in 0:6)
+   ~~~~
+
+   ~~~~ Julia solucion
+   function antes((u, v), N)
+       return (mod(2u - v, N), mod(v - u, N))
+   end
+   ~~~~
+
+!!!ejercicio:#ej-baraja Barajar sin azar
+   La mezcla perfecta parte una baraja (de un número par de cartas) en dos mitades y las intercala, empezando por la de la primera mitad: $1, 2, 3, 4, 5, 6$ pasa a $1, 4, 2, 5, 3, 6$. ¿En cuántas mezclas vuelve una baraja de `n` cartas a su orden?
+
+   ~~~~ Julia live ejercicio
+   function mezclas_hasta_volver(n)
+       return 0   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   mezclas_hasta_volver(2) == 1
+   mezclas_hasta_volver(6) == 4
+   mezclas_hasta_volver(40) == 12
+   mezclas_hasta_volver(52) == 8
+   ~~~~
+
+   ~~~~ Julia solucion
+   function mezclas_hasta_volver(n)
+       baraja = collect(1:n)
+       mitad = n ÷ 2
+       pasos = 0
+       while true
+           baraja = [baraja[isodd(i) ? (i + 1) ÷ 2 : mitad + i ÷ 2] for i in 1:n]
+           pasos += 1
+           baraja == 1:n && return pasos
+       end
+   end
+   ~~~~
+
+!!!ejercicio:#ej-espera La espera media
+   Una regla `f` sobre los números de `1` a `n` que se puede deshacer y que tiene un solo ciclo. Calcula el tiempo medio de vuelta a la zona `A` (una lista de números), empezando en cada uno de sus puntos.
+
+   ~~~~ Julia live ejercicio
+   function espera_media(f, A)
+       return 0.0   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   espera_media(x -> mod1(x + 1, 12), [1]) == 12
+   espera_media(x -> mod1(x + 1, 12), [1, 2, 3]) == 4
+   espera_media(x -> mod1(x + 5, 12), [1, 2, 7]) == 4
+   espera_media(x -> mod1(x + 3, 10), [2, 4, 6, 8, 10]) == 2
+   ~~~~
+
+   ~~~~ Julia solucion
+   function espera_media(f, A)
+       total = 0
+       for a in A
+           x, pasos = f(a), 1
+           while !(x in A)
+               x = f(x)
+               pasos += 1
+           end
+           total += pasos
+       end
+       return total / length(A)
+   end
+   ~~~~
+
+!!!ejercicio:#ej-racionales Los periódicos del gato
+   Demuestra que los puntos de coordenadas racionales son periódicos para $F$, y que no hay más. (Para lo segundo: si $F^n(p) = p$, sale un sistema de ecuaciones con coeficientes enteros. ¿Por qué, para cada término independiente entero, tiene una sola solución, y por qué es racional?)
+
+!!!ejercicio:#ej-rotacion-vuelve Volver sin mezclar
+   Una rotación irracional conserva la longitud. ¿Mezcla? ¿Cuánto tarda de media en volver a un intervalo de longitud $0.1$? Compara con `casi_vuelve` del capítulo anterior.
+
+!!!ejercicio:#ej-kac Kac sin ergodicidad
+   En la regla «partida» de [Dónde pasa el tiempo](../Donde_Pasa_el_Tiempo/index.html), ¿cuál es el tiempo medio de vuelta a un intervalo de probabilidad $0.01$ de la mitad izquierda? (Esa regla no se puede deshacer, pero el lema de Kac también vale para las que no se deshacen.) ¿Qué falla al no ser ergódica?
+
+## Referencias
+
+<div class="referencias" data-lecturas="birkhoff1931,katok1995"></div>

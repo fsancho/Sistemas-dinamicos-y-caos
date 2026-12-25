@@ -1,0 +1,145 @@
+<meta charset="utf-8" lang="es"><script>libroLive = {folder: 'Julia/Librerias'};</script><script src="../../md/tema.js" markdeep="2"></script><plaintext>
+# Más allá
+
+Cuatro historias que se apoyan en el libro y siguen un poco más. Aquí se cuentan sin demostraciones: cuando algo es un teorema, se dice de quién.
+
+## Tres cuerpos
+
+Con dos cuerpos que se atraen, como la Tierra y el Sol, las ecuaciones de Newton se resuelven del todo: salen elipses. Con tres, no. Henri Poincaré se encontró con ello en 1889, cuando ya había ganado un premio con una memoria que lo daba por domado. Había un error. Al corregirlo vio unas curvas que se cortaban una y otra vez formando una red, y escribió que ni siquiera intentaba dibujarla. Era la herradura de [Estirar y doblar](../Estirar_y_Doblar/index.html), ochenta años antes.
+
+Que haya caos no impide que haya orden en sitios muy concretos. Alain Chenciner y Richard Montgomery demostraron en 2000 que tres cuerpos iguales pueden perseguirse para siempre por **la misma** curva, con forma de ocho [@chenciner2000].
+
+!!!code: Pruébalo: el ocho, y casi el ocho
+   ~~~~ Julia live
+   include("Edo.jl")
+   using Printf, Random, Statistics
+
+   # el estado: tres posiciones y tres velocidades, con números complejos
+   function atraccion(e)
+       a, b, c = e[1], e[2], e[3]
+       tira(p, q) = (q - p) / abs(q - p)^3
+       return (e[4], e[5], e[6], tira(a, b) + tira(a, c),
+               tira(b, a) + tira(b, c), tira(c, a) + tira(c, b))
+   end
+   p, v = 0.97000436 - 0.24308753im, -0.93240737 - 0.86473146im
+   ocho = (p, -p, 0.0im, -v / 2, -v / 2, v)
+   otro = (p, -p, 0.1 + 0im, -v / 2, -v / 2, v)      # el tercero, corrido
+   dibujos = map(((ocho, "el ocho"), (otro, "uno, corrido 0.1"))) do (e, t)
+       camino = seguir(atraccion, e, 13; h = 0.001)
+       f = plot(title = t, aspect_ratio = 1, titlefontsize = 9,
+                xlims = (-2, 2), ylims = (-2, 2))
+       for k in 1:3
+           z = getindex.(camino, k)
+           plot!(f, real.(z), imag.(z); label = "", linewidth = 1)
+       end
+       f
+   end
+   plot(dibujos...; layout = (1, 2), size = (660, 320))
+   ~~~~
+
+Es además estable, aunque por muy poco: si cada cuerpo se mueve una milésima, sigue haciendo ochos. Nadie ha visto ninguno en el cielo.
+
+## Islas de orden
+
+Una barra gira sin rozamiento ni peso, y a intervalos iguales recibe un golpe, siempre con la misma fuerza y hacia el mismo lado. Si $\theta$ es su ángulo y $p$ su velocidad, de un empujón al siguiente
+
+$$p' = p + K \operatorname{sen}\theta, \qquad \theta' = \theta + p' .$$
+
+Es la **aplicación estándar**, que estudió Boris Chirikov [@chirikov1979]. Conserva las áreas, así que no tiene atractores. ¿Qué hay entonces?
+
+!!!code: Pruébalo: subir la fuerza
+   ~~~~ Julia live
+   estandar(K) = ((θ, p),) -> (mod(θ + p + K * sin(θ), 2π),
+                               mod(p + K * sin(θ), 2π))
+   Random.seed!(3)
+   dibujos = map((0.5, 0.97, 2.0)) do K
+       f = plot(title = "K = $K", legend = false, titlefontsize = 9,
+                xlims = (0, 2π), ylims = (0, 2π), aspect_ratio = 1)
+       for _ in 1:45
+           nube = orbita(estandar(K), (2π * rand(), 2π * rand()), 400)
+           scatter!(f, first.(nube), last.(nube); markersize = 0.7,
+                    markerstrokewidth = 0)
+       end
+       f
+   end
+   plot(dibujos...; layout = (1, 3), size = (700, 260))
+   ~~~~
+
+Con $K = 0$ cada órbita es una rotación, como en [Dar vueltas sin repetir](../Dar_Vueltas_sin_Repetir/index.html). Al empujar un poco, casi todas esas curvas **sobreviven**, deformadas: las primeras en romperse son las de giro racional, y las que más aguantan, las de giro más irracional. Es el teorema KAM, de Andréi Kolmogórov, Vladímir Arnold y Jürgen Moser. La última curva, que tiene que ver con la razón áurea, se rompe cerca de $K = 0.97$. A partir de ahí el caos atraviesa todo el dibujo, con islas de orden dentro.
+
+El sistema solar está en un sitio así: casi ordenado, y con caos muy lento.
+
+## Domar el caos
+
+Un sistema caótico parece lo peor que se puede querer controlar. Edward Ott, Celso Grebogi y James Yorke vieron en 1990 que es al revés [@ott1990]. En el caos hay infinitos ciclos inestables, todos a mano, y la órbita pasa tarde o temprano cerca de cualquiera de ellos. Cuando pase, basta un **empujoncito** en cada paso para que no se caiga.
+
+!!!code: Pruébalo: sujetar un punto que no se sujeta
+   ~~~~ Julia live
+   function sujetar(x, pasos; desde, r = 3.9, tope = 0.05)
+       xs, fijo = [x], 1 - 1 / r
+       for n in 1:pasos
+           cambio = 0.0
+           if n > desde
+               # el cambio de r que devolvería x al punto fijo
+               cambio = (r - 2) * (x - fijo) / (fijo * (1 - fijo))
+               abs(cambio) > tope && (cambio = 0.0)   # aún está lejos
+           end
+           x = (r + cambio) * x * (1 - x)
+           push!(xs, x)
+       end
+       return xs
+   end
+   xs = sujetar(0.4, 300; desde = 100)
+   plot(xs; seriestype = :scatter, markersize = 2, label = "",
+        xlabel = "paso", ylabel = "x", size = (600, 260))
+   vline!([100]; label = "se enciende el control", color = :firebrick)
+   ~~~~
+
+Durante unos cincuenta pasos no se hace nada: se espera. En cuanto la órbita pasa cerca, se la sujeta, cambiando $r$ en menos del dos por ciento, y a partir de ahí casi no hay que tocar. Un sistema en equilibrio estable necesitaría una fuerza grande para llevarlo a otro sitio. Uno caótico está en todas partes: solo hay que esperar y acertar. Se ha hecho con láseres, con reacciones químicas y con tejido de corazón en el laboratorio, y se usa para mandar sondas espaciales con muy poco combustible.
+
+## De dónde sale el 4.669
+
+En [Una población que salta](../Una_Poblacion_que_Salta/index.html) la distancia entre una duplicación y la siguiente se dividía siempre por $4.669\dots$, para casi cualquier regla con una joroba. ¿Por qué el **mismo** número?
+
+Mitchell Feigenbaum propuso mirar la regla de dos en dos pasos, $f^2$, y ampliar un trocito alrededor de la cima. Sale otra joroba. Repite: saltar de dos en dos y ampliar. Es una regla que se aplica, no a números, sino **a funciones**:
+
+$$\mathcal R f(x) = -\alpha\, f\!\left(f\!\left(-\tfrac x\alpha\right)\right) .$$
+
+Y tiene un punto fijo: una función $g$ que, al saltar de dos en dos y ampliar $\alpha = 2.5029\dots$ veces, queda igual que estaba.
+
+!!!code: Pruébalo: todas las jorobas acaban en la misma
+   ~~~~ Julia live
+   include("Logistica.jl")
+   function amplia(f)                          # saltar de dos y ampliar
+       α = -1 / f(f(0.0))
+       return x -> -α * f(f(-x / α))
+   end
+   # la joroba 1 − a x², justo donde acaban sus duplicaciones
+   f = x -> 1 - 1.401155189x^2
+   println("  α calculada     f(0.5) tras ampliar")
+   for k in 1:6
+       @printf("%12.6f %18.6f\n", -1 / f(f(0.0)), f(0.5))
+       global f = amplia(f)
+   end
+   ~~~~
+
+El $\alpha$ se acerca a $2.5029$, y la función se queda quieta. Ese punto fijo atrae en todas las direcciones menos en una. En esa **repele**, y su multiplicador es $4.669\dots$ Por eso el número no depende de la regla de partida: es de $g$, no de ella. Es la idea de [La tecla del coseno](../La_Tecla_del_Coseno/index.html), en un espacio de infinitas dimensiones.
+
+Que todo esto es cierto lo demostró Oscar Lanford en 1982, con un ordenador que llevaba la cuenta de los errores [@lanford1982]. Fue una de las primeras demostraciones así en análisis.
+
+## Lo que no se sabe
+
+- Si la aplicación de Hénon con los valores de siempre, $1.4$ y $0.3$, tiene de verdad un atractor extraño.
+- Si en la aplicación estándar, para algún $K$, el caos ocupa un área positiva. Se ve en todas las simulaciones, y nadie lo ha demostrado.
+- Si, con muchos cuerpos que se atraen, tan cerca como se quiera de cualquier configuración ordenada hay otra que acaba desbaratándose.
+- Cuántos ciclos límite puede tener una ecuación polinómica en el plano.
+
+## Para seguir
+
+{@strogatz2018} es el mejor segundo libro: menos demostraciones, más física y biología. {@devaney2018} hace las de una variable y la dinámica simbólica con todo cuidado, y {@hirsch2013}, las ecuaciones. Para la teoría en serio, {@katok1995}.
+
+Entre los libros vecinos, *Fractales y procesos iterados* mira de cerca las figuras que aquí aparecen de paso; *NetLogo*, los sistemas de muchos agentes en los que cada cual sigue su regla; y *Probabilidad con simulación*, el azar que en este libro no había.
+
+## Referencias
+
+<div class="referencias" data-lecturas="laskar2009"></div>

@@ -1,0 +1,289 @@
+<meta charset="utf-8" lang="es"><script>libroLive = {folder: 'Julia/Librerias'};</script><script src="../../md/tema.js" markdeep="2"></script><plaintext>
+# ¿Azar o regla?
+
+Hasta aquí teníamos la regla y mirábamos lo que hacía. En la vida es al revés: tienes una lista de números —los latidos de un corazón, el precio de una acción, los casos de sarampión de cada mes— y no sabes qué hay detrás. Si es azar, no hay nada que hacer. Si es una regla, aunque sea caótica, se puede predecir un rato.
+
+## El problema
+
+!!!note: Dos series
+   Dos listas de números entre $0$ y $1$. Tienen la misma media, la misma dispersión y el mismo histograma. Una la hace una regla sin nada de azar. La otra, un sorteo. **¿Cuál es cuál?**
+
+## La idea
+
+:::pieza retardos
+
+Mira las series A y B, arriba: las dos parecen ruido. Ahora mira abajo, donde cada valor se dibuja frente al **siguiente**. No hay más que hablar. Prueba con la serie C, y luego añade ruido. Aumenta también los pasos de retraso.
+
+!!!observacion: La idea
+   Un histograma tira el **orden**, y la regla está en el orden. Si cada valor decide el siguiente, las parejas (valor, siguiente) caen sobre la gráfica de la regla. Si no lo decide, lo llenan todo.
+
+## Experimentar
+
+!!!code: Pruébalo: las estadísticas de siempre no lo ven
+   ~~~~ Julia live
+   include("Retardos.jl")
+   using Printf, Statistics
+
+   Random.seed!(1)
+   A = orbita(logistica(4), 0.31, 1999)
+   B = [sin(π * rand() / 2)^2 for _ in 1:2000]
+   for (nombre, xs) in (("A", A), ("B", B))
+       @printf("%s: media %.3f, desviación %.3f, por debajo de 0.1: %.3f\n",
+               nombre, mean(xs), std(xs), mean(<(0.1), xs))
+       print("   correlación con el de 1, 2, 3 y 4 pasos después:")
+       foreach(k -> @printf("%7.3f", correlacion(xs, k)), 1:4)
+       println()
+   end
+   ~~~~
+
+Ni siquiera la correlación entre un valor y el siguiente, que es lo que se mira siempre en una serie, nota nada: casi cero en las dos. Probemos a **predecir**. Para cada valor buscamos en el pasado el más parecido, y decimos que ahora pasará lo que pasó entonces.
+
+!!!code: Pruébalo: predecir con el pasado más parecido
+   Un $0$ es acertar siempre. Un $1$, lo que se consigue diciendo siempre la media.
+
+   ~~~~ Julia live
+   println("pasos       1      2      3      4      6      8     10")
+   for (nombre, xs) in (("A", A), ("B", B))
+       print(nombre, "     ")
+       for pasos in (1, 2, 3, 4, 6, 8, 10)
+           @printf("%7.3f", error_de_prediccion(xs; pasos))
+       end
+       println()
+   end
+   ~~~~
+
+La serie B es igual de mala a un paso que a diez. En la A, el error es casi nulo, y crece hasta ser tan malo como el otro. ¿Por qué ese dibujo? ¿Y si la regla necesitara más de un número?
+
+## La teoría
+
+### Por qué la correlación no ve nada
+
+!!!teorema:#correlacion Sin correlación y sin azar
+   Para la logística con $r = 4$ y un comienzo elegido con su reparto invariante, la correlación entre $x_n$ y $x_{n+k}$ es exactamente cero, para todo $k \ge 1$.
+
+!!!demo: Demostración
+   La regla $f(x) = 4x(1 - x)$ no distingue $x$ de $1 - x$: $f(x) = f(1 - x)$, y por tanto $f^k(x) = f^k(1 - x)$. El reparto invariante también es simétrico. Así que la media de $\left(x - \frac12\right) f^k(x)$ no cambia si se pone $1 - x$ en vez de $x$; pero al ponerlo cambia de signo. Es cero.
+
+La correlación busca una **recta**. Aquí hay una parábola, y la mejor recta para una parábola simétrica es horizontal. Una serie puede no tener ninguna correlación y estar decidida por completo.
+
+### Reconstruir lo que no se ve
+
+La serie C es la $x$ de la aplicación de Hénon. Su regla usa dos números, $x$ e $y$, y solo nos dan uno. Pero el otro está escondido en el **pasado**.
+
+!!!teorema:#henon-retardos Hénon, con un solo número
+   En la aplicación de Hénon, el par $(x_n, x_{n-1})$ determina el estado $(x_n, y_n)$, y
+   $$x_{n+1} = 1 - a x_n^2 + b x_{n-1} .$$
+
+!!!demo: Demostración
+   Como $y_n = b\, x_{n-1}$, el pasado de $x$ es, salvo una escala, la otra variable. Sustituye en $x_{n+1} = 1 - a x_n^2 + y_n$.
+
+De hecho, dibujar $x_{n+1}$ frente a $x_n$ da el **mismo atractor**, dando la vuelta y estirando. No es una casualidad de Hénon.
+
+!!!teorema:#takens Teorema de Takens
+   Un sistema en un espacio de dimensión $d$, con una regla suave que se puede deshacer, se mira solo a través de una medida, también suave, $s_n$. En general, con $m = 2d + 1$ valores seguidos,
+   $$(s_n, s_{n-1}, \dots, s_{n-m+1}),$$
+   se obtiene una copia fiel del espacio: a estados distintos les tocan listas distintas.
+
+Es de Floris Takens [@takens1981]; la idea ya la usaban Norman Packard y otros [@packard1980]. «En general» quiere decir que los casos en los que falla son excepcionales: una medida que no viera una parte del sistema, por ejemplo. El número de la lista no es un capricho: dos curvas en el plano se cruzan aunque se muevan un poco, y en el espacio no. Para que una copia de dimensión $d$ no se corte consigo misma hacen falta, en el peor de los casos, $2d + 1$ dimensiones.
+
+Lo que quiere decir es sorprendente: mirando **una** variable durante un rato se sabe lo que hacen todas, si es que están conectadas.
+
+### Lo que el error cuenta
+
+Si hay una regla y es caótica, el pasado más parecido está a una distancia pequeña $\delta$, y esa distancia crece como $\delta\, e^{\lambda k}$. El error de predicción **empieza pequeño y crece** con los pasos. Si es azar, el error es igual a cualquier distancia. Es la prueba que propusieron George Sugihara y Robert May en 1990 [@sugihara1990], con el método del vecino que habían estudiado Doyne Farmer y John Sidorowich [@farmer1987].
+
+¿Cuánto se equivoca quien usa un vecino en una serie de puro azar? La diferencia entre dos valores independientes tiene el doble de varianza que uno: $\sqrt2 \approx 1.41$ en nuestra escala. Es **peor** que decir la media.
+
+## Verificar
+
+### Lo que la teoría predice
+
+!!!code: Pruébalo: la serie que necesita dos números
+   ~~~~ Julia live
+   estados = orbita(((x, y),) -> (1 - 1.4x^2 + y, 0.3x), (0.1, 0.1), 2100)
+   C = first.(estados)[101:end]
+   println("error a un paso, según cuántos valores se miren")
+   for (nombre, xs) in (("A", A), ("B", B), ("C", C))
+       print(nombre, ": ")
+       foreach(m -> @printf("%8.3f", error_de_prediccion(xs; m)), 1:5)
+       println()
+   end
+   ~~~~
+
+A la serie A le basta con uno. En la C, con dos el error se divide por veinte. A la B no le sirve ninguno.
+
+### Cuánto hay que fiarse
+
+Con una serie corta, un error de $0.9$ ¿es mejor que el azar, o ha sido suerte? No hace falta ninguna teoría: se **baraja** la serie. Barajar conserva el histograma y destruye el orden. Si la de verdad se predice mejor que todas las barajadas, el orden importaba.
+
+!!!code: Pruébalo: la serie contra sus barajadas
+   ~~~~ Julia live
+   for (nombre, xs) in (("A", A), ("B", B), ("C", C))
+       corta = xs[1:100]
+       ella = error_de_prediccion(corta; m = 2)
+       otras = barajadas(corta, 19; m = 2)
+       mejores = count(<(ella), otras)
+       @printf("%s, 100 datos: error %.2f; barajadas, de %.2f a %.2f; ",
+               nombre, ella, extrema(otras)...)
+       println(mejores == 0 ? "gana a las 19" : "no gana")
+   end
+   ~~~~
+
+Si el orden no dijera nada, la nuestra sería una más entre veinte, y tendría una probabilidad de $\frac1{20}$ de salir la primera. Es un contraste de hipótesis hecho con cartas.
+
+### Romper una hipótesis: datos con ruido
+
+!!!code: Pruébalo: un aparato que mide regular
+   ~~~~ Julia live
+   for ruido in (0, 0.01, 0.05, 0.1, 0.3)
+       medida = A .+ ruido .* randn(length(A))
+       @printf("ruido %.2f: ", ruido)
+       foreach(p -> @printf("  %.3f", error_de_prediccion(medida; pasos = p)),
+               (1, 2, 4, 8))
+       println()
+   end
+   ~~~~
+
+Con un ruido de $0.05$, que es poco, se pierde más de un tercio de lo ganado a un paso, y más de dos tercios a dos pasos. El caos lo empeora: la regla amplifica también el ruido del vecino. Con $0.3$, este método ya no distingue la serie A de la B.
+
+### Romper otra: que el orden no sea una regla
+
+Suma números al azar: $s_{n+1} = s_n + \text{ruido}$. No hay ninguna regla que decida el siguiente.
+
+!!!code: Pruébalo: un paseo al azar
+   ~~~~ Julia live
+   paseo = cumsum(randn(2000))
+   @printf("error a un paso: %.2f;  barajado: %.2f\n",
+           error_de_prediccion(paseo), barajadas(paseo, 1)[1])
+   saltos = diff(paseo)
+   @printf("de los saltos: %.2f;  barajados: %.2f\n",
+           error_de_prediccion(saltos), barajadas(saltos, 1)[1])
+   ~~~~
+
+Se predice mucho mejor que barajado, y no hay caos ninguno: solo que cada valor se parece al anterior. Barajar destruye **todo** el orden, y ganar a las barajadas solo dice que había alguno. Hay que elegir con qué se compara. James Theiler y otros propusieron series de imitación que conservan las correlaciones y destruyen lo demás [@theiler1992].
+
+## Resultados
+
+| Serie | $x_{n+1}$ frente a $x_n$ | Error a un paso | Al alargar la predicción |
+|---|---|---|---|
+| azar | lo llena todo | $\approx 1.41$ | igual |
+| caos con un número | una curva | casi cero | crece hasta $1.41$ |
+| caos con más | una figura con estructura | baja al mirar más valores | crece |
+| paseo al azar | una banda en la diagonal | pequeño | crece también |
+
+| Hace falta | Porque |
+|---|---|
+| poco ruido | la regla lo amplifica |
+| muchos datos | el vecino tiene que estar cerca, y en dimensión alta nunca lo está |
+| comparar | siempre sale **algo** |
+
+## De vuelta a las dos series
+
+La A es la regla. Se ve de un vistazo en cuanto se dibuja lo que hay que dibujar. En el sarampión de Nueva York antes de la vacuna, Sugihara y May encontraron la huella: un acierto que decae al alargar la predicción. En la varicela, no.
+
+¿Y en la bolsa? En los años ochenta y noventa se buscó mucho. Hay estructura, sobre todo en la **dispersión** (los días agitados van seguidos), pero nadie ha dado con una regla sencilla que sirva para predecir los precios. Desconfía de quien diga que la tiene y la venda.
+
+## Más allá de las series
+
+### Quién causa a quién
+
+Si $x$ influye en $y$, la historia de $y$ lleva dentro información de $x$. Entonces se puede reconstruir $x$ mirando solo $y$. Es la idea de un método reciente para buscar causas en sistemas donde todo está conectado y los experimentos no se pueden hacer. Tiene sus críticos: dos relojes que se han puesto de acuerdo también se reconstruyen uno a otro.
+
+### Azar de fábrica
+
+Los generadores de números «aleatorios» del ordenador son reglas. Uno muy usado en los años setenta, RANDU, sacaba cada número del anterior multiplicando por $65539$. Dibujando las parejas no se notaba nada. Con los **tríos**, todos los puntos caían en quince planos. Hacía falta un retardo más.
+
+## Qué ganamos
+
+!!!note: Lo que dio el experimento
+   Dos series iguales para la estadística de siempre y opuestas al predecirlas.
+
+!!!note: Lo que dio la teoría
+   - **Por qué la correlación falla**: busca rectas.
+   - **Por qué basta una medida**: el pasado guarda las demás.
+   - **Una manera honrada de decidir**: comparar con lo que daría el azar.
+
+Si de este capítulo recuerdas una sola cosa, que sea esta: **antes de llamar azar a algo, dibuja cada valor frente al siguiente**.
+
+## Ejercicios
+
+!!!ejercicio:#ej-parejas Hacer ventanas
+   La lista de tuplas de `m` valores **seguidos** de `xs`, en orden: con `m = 2`, `(x₁, x₂), (x₂, x₃)…`
+
+   ~~~~ Julia live ejercicio
+   function trozos(xs, m)
+       return []   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   trozos([1, 2, 3, 4], 2) == [(1, 2), (2, 3), (3, 4)]
+   trozos([1, 2, 3, 4], 3) == [(1, 2, 3), (2, 3, 4)]
+   length(trozos(1:100, 7)) == 94
+   trozos([5, 6], 1) == [(5,), (6,)]
+   ~~~~
+
+   ~~~~ Julia solucion
+   function trozos(xs, m)
+       return [Tuple(xs[i:(i + m - 1)]) for i in 1:(length(xs) - m + 1)]
+   end
+   ~~~~
+
+!!!ejercicio:#ej-vecino El más parecido
+   Predice el valor que sigue al último de `xs`: busca entre los anteriores (sin contar el último) el más parecido a él, el primero si hay empate, y devuelve el que le siguió.
+
+   ~~~~ Julia live ejercicio
+   function siguiente_valor(xs)
+       return xs[end]   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   siguiente_valor([1, 5, 2, 1]) == 5
+   siguiente_valor([0.1, 0.36, 0.92, 0.3, 0.84, 0.35]) == 0.92
+   siguiente_valor([3, 7, 9, 3.4]) == 7
+   siguiente_valor([1, 2, 3, 10, 2.9]) == 10
+   siguiente_valor([1, 5, 1, 7, 1]) == 5
+   ~~~~
+
+   ~~~~ Julia solucion
+   function siguiente_valor(xs)
+       distancias = [abs(x - xs[end]) for x in xs[1:end-1]]
+       return xs[argmin(distancias) + 1]
+   end
+   ~~~~
+
+!!!ejercicio:#ej-puesto Cuántas la ganan
+   Con el error de la serie y los errores de sus barajadas, la probabilidad, si el orden no importara, de que la serie saliera en un puesto así de bueno o mejor: el número de barajadas con error menor o igual, más uno, entre el número total de series.
+
+   ~~~~ Julia live ejercicio
+   function valor_p(ella, barajadas)
+       return 1.0   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   valor_p(0.2, fill(1.4, 19)) ≈ 0.05
+   valor_p(1.4, [1.3, 1.5, 1.2]) ≈ 0.75
+   valor_p(2, [1, 1, 1, 1]) ≈ 1
+   valor_p(1, [1, 2, 3]) ≈ 0.5
+   ~~~~
+
+   ~~~~ Julia solucion
+   function valor_p(ella, barajadas)
+       return (count(<=(ella), barajadas) + 1) / (length(barajadas) + 1)
+   end
+   ~~~~
+
+!!!ejercicio:#ej-randu Los planos de RANDU
+   RANDU es $x_{n+1} = 65539\, x_n \bmod 2^{31}$. Como $65539 = 2^{16} + 3$, demuestra que $x_{n+2} = 6 x_{n+1} - 9 x_n \bmod 2^{31}$. ¿Por qué eso obliga a los tríos a estar en unos pocos planos?
+
+!!!ejercicio:#ej-media-vecinos Más de un vecino
+   Cambia el método para que haga la media de lo que pasó tras los **cuatro** pasados más parecidos. ¿Cuándo mejora, con ruido o sin él? ¿Qué error da en la serie B, y por qué ya no es $1.41$?
+
+!!!ejercicio:#ej-lorenz-serie Lorenz, por una rendija
+   Toma solo la $x$ de las ecuaciones de Lorenz cada $0.1$ unidades de tiempo. Dibuja $x(t)$ frente a $x(t - 0.1)$. ¿Se reconoce la figura? ¿Cuántos valores hacen falta para predecir bien?
+
+## Referencias
+
+<div class="referencias" data-lecturas="strogatz2018"></div>

@@ -1,0 +1,310 @@
+<meta charset="utf-8" lang="es"><script>libroLive = {folder: 'Julia/Librerias'};</script><script src="../../md/tema.js" markdeep="2"></script><plaintext>
+# Un decimal de menos
+
+En el invierno de 1961, Edward Lorenz quiso repetir un cálculo de su modelo del tiempo. Para no empezar desde el principio, copió a mano los números de una hoja impresa y se fue a tomar un café. Al volver, el ordenador había hecho **otro** tiempo, que no se parecía al primero. La máquina no se había estropeado. Por dentro trabajaba con seis decimales, y la hoja traía tres. En este capítulo medimos cuánto futuro se pierde por cada decimal.
+
+## El problema
+
+!!!note: Tres cifras en vez de seis
+   Tienes la regla exacta, sin ningún azar. Repites un cálculo empezando en $0.506$ en vez de en $0.506127$. **¿Hasta cuándo sirve el resultado?**
+
+Lo razonable es pensar que un error de una diezmilésima al empezar será un error de más o menos una diezmilésima al acabar. A veces es así.
+
+## La idea
+
+:::pieza gemelas
+
+La línea azul y la roja siguen la misma regla, la logística de [Una población que salta](../Una_Poblacion_que_Salta/index.html). La roja empieza con menos cifras. Con $r = 4$ y tres cifras van juntas unos pocos pasos, y después no tienen nada que ver.
+
+Ahora copia **más** cifras. Con doce, seguro que basta. Mira cuántos pasos más ganas. Luego prueba con $r = 3.2$.
+
+!!!observacion: La idea
+   Si cada paso **multiplica** el error, da igual lo pequeño que sea al principio: cada cifra que añades compra unos pocos pasos más, siempre los mismos.
+
+## Experimentar
+
+!!!code: Pruébalo: cuánto dura cada copia
+   Con $r = 4$: pasos hasta que la diferencia pasa de una décima. Se hace desde mil comienzos, y se da la media.
+
+   ~~~~ Julia live
+   include("Sensibilidad.jl")
+   using Printf, Random, Statistics
+
+   Random.seed!(1)
+   f = logistica(4)
+   println("error inicial   pasos")
+   for k in 2:2:14
+       pasos = mean(horizonte(f, 0.1 + 0.8rand(), 10.0^-k) for _ in 1:1000)
+       @printf("   10^-%-2d %12.1f\n", k, pasos)
+   end
+   ~~~~
+
+Cada dos cifras más, entre seis y siete pasos más. Un error **un billón de veces** menor no llega a cuarenta pasos más. ¿Pasa siempre?
+
+!!!code: Pruébalo: otros valores de $r$
+   ~~~~ Julia live
+   println("   r    empiezan a 10^-6; tras 200 pasos están a…")
+   for r in (2.8, 3.2, 3.5, 3.7, 3.83, 3.9, 4.0)
+       finales = [separacion(logistica(r), 0.1 + 0.8rand(), 1e-6, 200)[end]
+                  for _ in 1:200]
+       @printf("%5.2f   %.1e\n", r, median(finales))
+   end
+   ~~~~
+
+Con unas reglas el error desaparece. Con otras crece hasta ser tan grande como cabe. ¿Se puede saber de cuál es cada una, y con qué velocidad, con un solo número?
+
+## La teoría
+
+### Una regla que solo separa
+
+Empecemos por la más limpia: **doblar** y quitar la parte entera, $D(x) = 2x \bmod 1$. En ella los números van de $0$ a $1$, y conviene imaginarlos en una circunferencia: el $0.99$ y el $0.01$ están cerca.
+
+!!!teorema:#dobla Doblar separa siempre
+   Si dos puntos distintos de la circunferencia están a distancia $d \le \frac14$, un paso después están a distancia $2d$. Por eso, por juntos que empiecen, en algún momento están a más de $\frac14$.
+
+!!!demo: Demostración
+   Si están a distancia $d$, sus dobles están a $2d$ contando a lo largo de la circunferencia. Como $2d \le \frac12$, que es lo más lejos que se puede estar, ese es de verdad el camino más corto. La distancia se dobla en cada paso mientras no pase de $\frac14$. Y algo que se dobla sin parar acaba pasando.
+
+Con los números escritos en base dos, se ve otra cosa. Doblar es **correr la coma** un lugar, y quitar la parte entera es borrar la cifra que ha pasado al otro lado:
+
+$$0.1011001\dots \;\to\; 0.011001\dots \;\to\; 0.11001\dots$$
+
+La primera cifra dice en qué mitad está el punto. Cada paso trae a primera línea una cifra que estaba más atrás. Si solo conoces veinte cifras del comienzo, tras veinte pasos **no sabes nada**. El futuro lejano estaba escrito en los decimales que nadie mira.
+
+!!!def:#sensible Dependencia sensible
+   Una regla $f$ es **sensible a las condiciones iniciales** si hay una distancia $\Delta > 0$ tal que, tan cerca como se quiera de cualquier punto $x$, hay otro $y$ cuya órbita llega a separarse de la de $x$ más que $\Delta$.
+
+Doblar es sensible: vale $\Delta = \frac14$.
+
+### Un número para cada regla
+
+En general la regla no separa siempre lo mismo: depende de por dónde se pase. Dos puntos muy cercanos a $x$ se separan $|f'(x)|$ veces. Tras $n$ pasos, el error se ha multiplicado por el **producto** de las pendientes en los sitios por los que se ha pasado. Para hacer medias de cosas que se multiplican, se usan los logaritmos.
+
+!!!def:#lyapunov Exponente de Lyapunov
+   El **exponente de Lyapunov** de la órbita de $x_0$ es
+   $$\lambda = \lim_{n \to \infty} \frac1n \sum_{k=0}^{n-1} \ln |f'(x_k)|,$$
+   si el límite existe. Un error pequeño se multiplica por $e^{\lambda}$ en cada paso, de media.
+
+- Si $\lambda < 0$, los errores se apagan. En un ciclo que atrae, $\lambda = \frac1m \ln |\text{multiplicador}|$.
+- Si $\lambda > 0$, crecen: es la marca del caos.
+- Al doblar, la pendiente es siempre $2$, y $\lambda = \ln 2$ exactamente.
+
+### El horizonte
+
+Un error inicial $\delta$ se convierte, tras $n$ pasos, en algo como $\delta\, e^{\lambda n}$, mientras sea pequeño. Si dejamos de fiarnos cuando llega a $\Delta$, basta con despejar:
+
+!!!principio:#horizonte El horizonte de predicción
+   $$n \approx \frac1\lambda \ln \frac{\Delta}{\delta} .$$
+
+El error inicial está **dentro de un logaritmo**. Medir diez veces mejor no multiplica el tiempo de predicción: le **suma** una cantidad fija, $\frac{\ln 10}{\lambda}$. Para llegar el doble de lejos hay que tener el doble de cifras.
+
+No es un teorema, sino una estimación: supone que la órbita se comporta como la media desde el primer paso, y el error no crece siempre al mismo ritmo.
+
+## Verificar
+
+### Lo que la teoría predice
+
+!!!code: Pruébalo: el exponente y el horizonte
+   Medimos $\lambda$ con una órbita larga. Luego, cuántos pasos compra cada cifra, y lo comparamos con $\ln 10 / \lambda$.
+
+   ~~~~ Julia live
+   Random.seed!(2)
+   function pasos_por_cifra(f; casos = 2000)
+       dura(k) = mean(horizonte(f, 0.1 + 0.8rand(), 10.0^-k)
+                      for _ in 1:casos)
+       return (dura(12) - dura(4)) / 8
+   end
+   println("  r        λ     ln10/λ   medido")
+   for r in (3.7, 3.8, 3.9, 4.0)
+       λ = exponente(logistica(r), 0.3, 1_000_000)
+       @printf("%.1f %9.4f %9.2f %8.2f\n", r, λ, log(10) / λ,
+               pasos_por_cifra(logistica(r)))
+   end
+   ~~~~
+
+Con $r = 4$ sale $0.6931$, que es $\ln 2$. La logística y la regla de doblar tienen el mismo exponente. No es casualidad, y lo veremos en [Escribirlo con dos letras](../Escribirlo_con_Dos_Letras/index.html).
+
+!!!code: Pruébalo: dónde hay caos y dónde no
+   ~~~~ Julia live
+   rs = range(2.8, 4, length = 1500)
+   λs = [exponente(logistica(r), 0.37, 4000; antes = 1000) for r in rs]
+   plot(rs, λs; label = "", xlabel = "r", ylabel = "λ", ylims = (-2, 0.8))
+   hline!([0]; label = "", color = :firebrick)
+   ~~~~
+
+Compara con el diagrama del capítulo anterior. Cada vez que la curva toca el cero, hay una bifurcación. Y dentro de la zona caótica, cada pico hacia abajo es una ventana.
+
+### Romper una hipótesis: números con infinitas cifras
+
+El [[#dobla]] habla de números de verdad. Los del ordenador no lo son.
+
+!!!code: Pruébalo: el ordenador doblando
+   ~~~~ Julia live
+   x = 0.1234
+   for n in 0:60
+       n % 10 == 0 && println("tras ", lpad(n, 2), " pasos: ", x)
+       global x = doblar(x)
+   end
+   exacta = iterar(doblar, 1234//10000, 60)
+   println("con una fracción exacta: ", Float64(exacta))
+   ~~~~
+
+¡La regla más caótica de todas acaba en **cero**! Un número del ordenador tiene unas $53$ cifras en base dos. Cada paso se come una, y cuando no quedan, no queda nada. Nuestro argumento de las cifras era literal.
+
+Con la logística no se ve, porque cada multiplicación **redondea** y mete cifras nuevas al final. Pero entonces, ¿qué hemos estado calculando?
+
+!!!code: Pruébalo: la misma cuenta, con más cifras
+   ~~~~ Julia live
+   setprecision(BigFloat, 600) do
+       corta = orbita(logistica(4), 0.3, 60)
+       larga = orbita(logistica(big(4)), big(0.3), 60)
+       for n in (10, 30, 40, 50, 55, 60)
+           @printf("paso %d:  %.6f   y de verdad   %.6f\n", n, corta[n+1],
+                   larga[n+1])
+       end
+   end
+   ~~~~
+
+A partir del paso $50$, lo que da el ordenador **no** es la órbita de $0.3$. ¿Hay que tirar todas las figuras? No. Se ha demostrado, para casos como este, que muy cerca de lo que calcula el ordenador hay una órbita verdadera, de un comienzo un poco distinto, que lo acompaña durante millones de pasos [@hammel1987]. Es una **sombra**. Lo que se dibuja es una órbita posible; solo que no es la que se pidió.
+
+### Romper otra: separar no es bastante
+
+¿Basta con que los errores crezcan para que haya caos? La regla $x \mapsto 2x$, sin quitar la parte entera, también dobla las distancias, y $\lambda = \ln 2$. Pero nadie la llamaría imprevisible: todo se va a infinito, y un error del $1$ % en el comienzo es siempre un error del $1$ %. Falta algo que **devuelva** los puntos al mismo sitio. Separar y volver a juntar, a la vez: la segunda mitad de la receta está en [Estirar y doblar](../Estirar_y_Doblar/index.html).
+
+## Resultados
+
+| Exponente | Un error pequeño… | Se puede predecir |
+|---|---|---|
+| $\lambda < 0$ | se apaga | para siempre |
+| $\lambda = 0$ | crece despacio, o no crece | mucho tiempo |
+| $\lambda > 0$ | se multiplica por $e^\lambda$ cada paso | unos $\frac1\lambda \ln \frac\Delta\delta$ pasos |
+
+Con $r = 4$: $\lambda = \ln 2$, y cada cifra decimal compra $3.3$ pasos.
+
+## De vuelta a la hoja impresa
+
+Lorenz copió tres cifras. Con la logística y $r = 4$, el cálculo repetido sirve unos **doce** pasos. Copiando las seis habría salido lo mismo, porque la máquina no tenía más. Pero la atmósfera sí las tiene: si el comienzo de verdad sigue con más cifras, como en la figura, copiar seis en vez de tres solo da unos ocho pasos más.
+
+Fíjate en que no hay ningún azar. Con el comienzo **exacto**, el futuro es uno solo. Lo que ocurre es que el comienzo nunca se conoce exactamente, y aquí eso no es un detalle. Un sistema puede ser a la vez **determinado** e **imprevisible**.
+
+Lo que no hemos contestado es qué se **puede** decir cuando ya no se puede predecir. Es bastante: está en [Dónde pasa el tiempo](../Donde_Pasa_el_Tiempo/index.html).
+
+## Más allá de una hoja
+
+### El tiempo de verdad
+
+En la atmósfera los errores pequeños se doblan, más o menos, en día y medio o dos días. Con las mejores medidas imaginables, el límite para predecir el tiempo de un lugar parece estar en unas dos semanas [@zhang2019]. En el sistema solar, el error se multiplica por diez cada diez millones de años, aproximadamente: es caótico, y aun así se predicen los eclipses de los próximos siglos. Que algo sea caótico no dice mucho hasta que se sabe **a qué ritmo**.
+
+### ¿Se puede ganar al horizonte?
+
+Con una fórmula, a veces. Para $r = 4$ existe una que da $x_n$ sin pasar por los anteriores: $x_n = \operatorname{sen}^2(2^n \theta)$, con $x_0 = \operatorname{sen}^2 \theta$. Parece que rompe la barrera, y no la rompe. Un error en $\theta$ se multiplica igualmente por $2^n$. El problema no estaba en hacer las cuentas, sino en lo que se sabe al empezar.
+
+## Qué ganamos
+
+!!!note: Lo que dio el experimento
+   Que un billón de veces más de cuidado son cuarenta pasos más. Y un ordenador que reduce el caos a cero.
+
+!!!note: Lo que dio la teoría
+   - **El motivo**: el error se multiplica, y por eso el horizonte es un logaritmo.
+   - **Un número**, $\lambda$, que distingue unas reglas de otras y pone fecha a cada predicción.
+   - **De dónde sale lo imprevisible.** De las cifras lejanas del comienzo.
+
+Si de este capítulo recuerdas una sola cosa, que sea esta: **cuando el error se multiplica, medir diez veces mejor solo regala unos pocos pasos**.
+
+## Ejercicios
+
+!!!ejercicio:#ej-separan Cuándo se separan
+   Dada una regla `f` y dos comienzos, di en qué paso (el comienzo es el $0$) se diferencian por primera vez en `tope` o más. Si no pasa en mil pasos, `-1`.
+
+   ~~~~ Julia live ejercicio
+   function se_separan(f, x, y, tope)
+       return 0   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   se_separan(x -> 2x, 1.0, 1.125, 1.0) == 3
+   se_separan(x -> x / 2, 0.0, 0.5, 1.0) == -1
+   se_separan(x -> 4x * (1 - x), 0.506, 0.506127, 0.1) == 12
+   se_separan(x -> 3.2x * (1 - x), 0.506, 0.506127, 0.1) == -1
+   ~~~~
+
+   ~~~~ Julia solucion
+   function se_separan(f, x, y, tope)
+       for n in 0:1000
+           abs(x - y) >= tope && return n
+           x, y = f(x), f(y)
+       end
+       return -1
+   end
+   ~~~~
+
+!!!ejercicio:#ej-cifras Leer las cifras
+   Usa la regla de doblar para sacar las primeras `n` cifras en base dos de un número entre $0$ y $1$. Se dará como fracción (`1//3`), para que no haya redondeos.
+
+   ~~~~ Julia live ejercicio
+   function cifras(x, n)
+       return Int[]   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   cifras(1//3, 6) == [0, 1, 0, 1, 0, 1]
+   cifras(5//8, 4) == [1, 0, 1, 0]
+   cifras(1//7, 9) == [0, 0, 1, 0, 0, 1, 0, 0, 1]
+   length(cifras(2//5, 50)) == 50
+   ~~~~
+
+   ~~~~ Julia solucion
+   function cifras(x, n)
+       lista = Int[]
+       for _ in 1:n
+           x = 2x
+           push!(lista, x >= 1 ? 1 : 0)
+           x >= 1 && (x -= 1)
+       end
+       return lista
+   end
+   ~~~~
+
+!!!ejercicio:#ej-exponente El exponente de otra regla
+   Escribe el exponente de Lyapunov de una regla `f` con derivada `df`, empezando en `x`, dejando pasar cien pasos y haciendo la media de los `n` siguientes.
+
+   ~~~~ Julia live ejercicio
+   function mi_exponente(f, df, x, n)
+       return 0.0   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   abs(mi_exponente(x -> 4x * (1 - x), x -> 4 - 8x, 0.3, 100_000) - log(2)) < 0.01
+   mi_exponente(x -> 2.5x * (1 - x), x -> 2.5 - 5x, 0.3, 1000) ≈ log(0.5)
+   abs(mi_exponente(x -> mod(3x, 1), x -> 3.0, 0.3, 1000) - log(3)) < 1e-9
+   ~~~~
+
+   ~~~~ Julia solucion
+   function mi_exponente(f, df, x, n)
+       for _ in 1:100
+           x = f(x)
+       end
+       suma = 0.0
+       for _ in 1:n
+           suma += log(abs(df(x)))
+           x = f(x)
+       end
+       return suma / n
+   end
+   ~~~~
+
+!!!ejercicio:#ej-decimal En base diez
+   Estudia la regla $x \mapsto 10x \bmod 1$. ¿Qué le hace a las cifras decimales? ¿Cuál es su exponente? Encuentra un punto cuya órbita pase, tarde o temprano, por números que empiezan con cualquier grupo de cifras que se te ocurra.
+
+!!!ejercicio:#ej-satelite Comprar satélites
+   Un modelo del tiempo predice bien diez días, y los errores se doblan cada dos. Un satélite nuevo mide la situación inicial cuatro veces mejor. ¿Cuántos días se ganan? ¿Y si se mide mil veces mejor?
+
+!!!ejercicio:#ej-cero En el borde
+   En $r = 3$ el exponente es cero. Mide cómo se acercan al equilibrio las órbitas con ese valor, y compáralo con lo que pasaba al repetir la tecla del seno.
+
+## Referencias
+
+<div class="referencias" data-lecturas="strogatz2018,lorenz1963"></div>

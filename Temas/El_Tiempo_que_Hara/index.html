@@ -1,0 +1,320 @@
+<meta charset="utf-8" lang="es"><script>libroLive = {folder: 'Julia/Librerias'};</script><script src="../../md/tema.js" markdeep="2"></script><plaintext>
+# El tiempo que hará
+
+En 1961 Edward Lorenz tenía en el MIT un ordenador que hacía de atmósfera de juguete. Un día quiso repetir un trozo de una simulación, y para ahorrar tecleó los números que había impresos a mitad de camino. Se fue a por un café. Al volver, el tiempo nuevo no se parecía en nada al viejo. No se había roto ninguna válvula: el ordenador guardaba $0.506127$, y el papel decía $0.506$.
+
+## El problema
+
+!!!note: Hasta cuándo se puede predecir
+   La previsión de mañana suele acertar. La de dentro de un mes no existe. **¿Es cuestión de tener mejores termómetros y mejores ordenadores? ¿Cuánto se gana con cada mejora?**
+
+## La idea
+
+:::pieza lorenz
+
+Dos tiempos que empiezan casi iguales: solo cambia el tercer decimal. Pulsa «En marcha». Durante un rato van juntos, y de pronto cada uno se va por su lado. Haz que cambie un decimal más lejano y vuelve a empezar: aguantan más, pero **no mucho más**. Con un error mil veces menor no duran mil veces más, sino un rato más. Y mira el dibujo de arriba: aunque ya no tengan nada que ver, los dos recorren la misma figura.
+
+!!!observacion: La idea
+   Un error pequeño se multiplica, cada cierto tiempo, por la misma cantidad. Mejorar diez veces los datos no alarga la previsión diez veces: le **suma** siempre el mismo rato. Y hay algo que el error no estropea: el conjunto de lo que puede pasar.
+
+## Experimentar
+
+En 1963 Lorenz publicó una versión reducida, la del aire que se calienta por abajo y da vueltas en rodillos [@lorenz1963]:
+
+$$x' = \sigma(y - x), \qquad y' = x(\rho - z) - y, \qquad z' = xy - \beta z .$$
+
+$x$ es la velocidad del giro, e $y$ y $z$ describen el reparto de temperaturas. Él tomó $\sigma = 10$, $\beta = \frac83$ y $\rho = 28$, donde $\rho$ mide cuánto se calienta.
+
+!!!code: Pruébalo: la figura
+   ~~~~ Julia live
+   include("Lorenz.jl")
+   using Printf, Random, Statistics
+
+   p = llegar(lorenz(), (1.0, 1.0, 20.0), 50)       # quitamos el arranque
+   camino = seguir(lorenz(), p, 60)
+   plot(first.(camino), last.(camino); label = "", linewidth = 0.6,
+        xlabel = "x", ylabel = "z", size = (520, 400))
+   ~~~~
+
+Da un número de vueltas a un lado y salta al otro. Los números de vueltas no siguen ninguna pauta visible. Vamos a quitar decimales.
+
+!!!code: Pruébalo: cuánto dura la previsión
+   Se repite la previsión desde $200$ comienzos, con un error inicial cada vez menor.
+
+   ~~~~ Julia live
+   Random.seed!(1)
+   comienzos = [llegar(lorenz(), p, 100rand()) for _ in 1:200]
+   for k in 2:2:12
+       tiempos = [separarse(lorenz(), q, 10.0^-k) for q in comienzos]
+       @printf("error inicial 10^-%-2d: vale durante %5.2f\n", k,
+               mean(tiempos))
+   end
+   ~~~~
+
+Cada dos decimales, unas cinco unidades de tiempo más. Ni una más ni una menos, por mucho que ya tengamos. ¿Por qué? ¿Y por qué la figura no cambia?
+
+## La teoría
+
+### Todo acaba en el mismo sitio
+
+!!!teorema:#encierro No se escapa nada
+   Hay una región acotada, un elipsoide, en la que entran todas las soluciones de las ecuaciones de Lorenz y de la que no salen.
+
+!!!demo: Demostración
+   Sea $V = \rho x^2 + \sigma y^2 + \sigma(z - 2\rho)^2$, que mide cómo de lejos se está del punto $(0, 0, 2\rho)$. Derivando y sustituyendo, los términos con $xyz$ y con $xy$ se cancelan:
+   $$V' = -2\sigma\left(\rho x^2 + y^2 + \beta z^2 - 2\beta\rho z\right) .$$
+   El paréntesis solo es negativo o cero dentro de un elipsoide. Fuera de él, $V$ baja. Toma un nivel de $V$ lo bastante grande como para que ese elipsoide quede dentro: en cuanto una solución baja de ese nivel, ya no puede volver a subir.
+
+!!!teorema:#volumen Los volúmenes se encogen
+   Cualquier región de volumen $v_0$ ocupa, tras un tiempo $t$, un volumen $v_0\, e^{-(\sigma + 1 + \beta)t}$.
+
+!!!demo: Demostración
+   La rapidez con la que cambia el volumen de una región que se deja llevar es la integral, en ella, de la divergencia. Aquí es constante: $-\sigma - 1 - \beta$. Así que $v' = -(\sigma + 1 + \beta)\, v$.
+
+Con los números de Lorenz el exponente es $-13.67$: en una unidad de tiempo el volumen se divide por casi un millón. Todo se aplasta sobre algo de volumen **cero**.
+
+!!!def:#atractor Atractor
+   Un **atractor** es un conjunto cerrado y acotado del que no se sale, al que se acercan las soluciones que empiezan a su alrededor y que no se puede partir en dos con la misma propiedad. Es **extraño** si en él hay sensibilidad a las condiciones iniciales.
+
+Un equilibrio que atrae es un atractor, y un ciclo límite también. En el plano, casi no hay más. Aquí sí.
+
+### Y no es ni un punto ni un ciclo
+
+Los equilibrios son el origen, donde el aire no se mueve, y, si $\rho > 1$, dos puntos simétricos,
+
+$$C_\pm = \left(\pm\sqrt{\beta(\rho - 1)},\; \pm\sqrt{\beta(\rho - 1)},\; \rho - 1\right),$$
+
+en los que gira siempre hacia el mismo lado. Son los dos «ojos» de la figura.
+
+!!!teorema:#estabilidad-lorenz Lo que pasa al calentar
+   Si $\rho < 1$, todas las soluciones van al origen; si $\rho > 1$, el origen ya no atrae. Los puntos $C_\pm$ atraen a los de su alrededor si $1 < \rho < \rho_H$, y dejan de atraer si $\rho > \rho_H$, con (si $\sigma > \beta + 1$, como aquí)
+   $$\rho_H = \frac{\sigma(\sigma + \beta + 3)}{\sigma - \beta - 1} \approx 24.74 .$$
+
+!!!demo: Demostración
+   Para $\rho < 1$, sea $U = \frac{x^2}{\sigma} + y^2 + z^2$. Su derivada es $-2\left(x^2 - (1 + \rho)xy + y^2 + \beta z^2\right)$. Como $1 + \rho < 2$, lo de dentro es positivo salvo en el origen: $U$ baja siempre, hasta cero. Si $\rho > 1$, en el origen la matriz de derivadas de $x$ e $y$ tiene determinante $\sigma(1 - \rho) < 0$: un autovalor es positivo, y por esa dirección se sale.
+
+   Para $C_\pm$, los autovalores de la matriz de derivadas son las raíces de $s^3 + (\sigma + \beta + 1)s^2 + \beta(\sigma + \rho)s + 2\sigma\beta(\rho - 1)$. Un polinomio $s^3 + As^2 + Bs + C$ con $A, C > 0$ tiene todas las raíces a la izquierda, con parte real negativa, justo cuando $AB > C$: en la frontera, $AB = C$, se factoriza como $(s^2 + B)(s + A)$, con dos raíces de parte real nula. Despejando $\rho$ de $AB = C$ sale $\rho_H$.
+
+Con $\rho = 28$ no hay ningún equilibrio que atraiga, y las soluciones no se escapan. ¿Podrían acabar en un ciclo?
+
+### La regla que hay dentro
+
+Lorenz tuvo una idea muy buena. Apuntó el valor de $z$ en cada uno de sus máximos y dibujó cada máximo frente al anterior.
+
+!!!code: Pruébalo: cada máximo, según el anterior
+   ~~~~ Julia live
+   m = maximos(last.(seguir(lorenz(), p, 1500; h = 0.005)))
+   scatter(m[1:end-1], m[2:end]; markersize = 1.5, label = "",
+           xlabel = "un máximo de z", ylabel = "el siguiente",
+           size = (460, 400))
+   plot!(identity, minimum(m), maximum(m); label = "", color = :gray)
+   ~~~~
+
+Los puntos caen en lo que parece una **curva**. El máximo siguiente se saca del actual con una regla $f$, y esa regla tiene forma de tienda, con una pendiente mayor que $1$ en valor absoluto en todas partes. Si es así, ningún ciclo puede atraer, porque su multiplicador es un producto de pendientes, todas mayores que $1$ en valor absoluto. Las tres ecuaciones llevan dentro un sistema como los de [Un decimal de menos](../Un_Decimal_de_Menos/index.html).
+
+!!!warn: Hasta dónde llega el argumento
+   Los puntos no están exactamente en una curva, sino en algo un poquito más grueso, así que esto **no** es una demostración. La hizo Warwick Tucker en 2002, con un ordenador que llevaba la cuenta de todos los errores de redondeo [@tucker2002]. El atractor de Lorenz existe, y es caótico.
+
+### Cuánto dura una previsión
+
+Si la distancia entre dos soluciones crece como $\delta\, e^{\lambda t}$, llega a un tamaño $\Delta$ en
+
+$$t = \frac{1}{\lambda} \ln \frac{\Delta}{\delta} .$$
+
+El **exponente de Lyapunov** de las ecuaciones de Lorenz es $\lambda \approx 0.906$. Cada decimal que se añade a los datos divide $\delta$ por diez y suma $\frac{\ln 10}{\lambda} \approx 2.54$ unidades de tiempo.
+
+## Verificar
+
+### Lo que la teoría predice
+
+!!!code: Pruébalo: el exponente y lo que vale un decimal
+   ~~~~ Julia live
+   λ = exponente_flujo(lorenz(), p; T = 2000)
+   @printf("exponente medido: %.3f\n", λ)
+   @printf("un decimal más da %.2f unidades de tiempo\n", log(10) / λ)
+   t6, t12 = (mean(separarse(lorenz(), q, 10.0^-k) for q in comienzos)
+              for k in (6, 12))
+   @printf("medido, de 6 decimales a 12: %.2f cada uno\n", (t12 - t6) / 6)
+   ~~~~
+
+### El ordenador también se equivoca
+
+Avanzar a pasos comete un pequeño error en cada uno, y además se redondea en el decimal dieciséis. Los dos cuentan como un error inicial. Aunque solo hubiera redondeo, pasadas unas $40$ unidades de tiempo lo calculado ya no sería la solución que empezó; con el paso que usamos, ocurre bastante antes. ¿Sirve de algo, entonces?
+
+!!!code: Pruébalo: dos cálculos del mismo tiempo
+   ~~~~ Julia live
+   for (h, nombre) in ((0.01, "paso 0.01 "), (0.005, "paso 0.005"))
+       xs = first.(seguir(lorenz(), p, 5000; h))
+       @printf("%s: x(10) = %7.3f  x(60) = %7.3f;", nombre,
+               xs[round(Int, 10 / h) + 1], xs[round(Int, 60 / h) + 1])
+       @printf("  media de |x| = %.2f\n", mean(abs, xs))
+   end
+   ~~~~
+
+En $t = 10$ coinciden en lo principal; en $t = 60$ no tienen nada que ver. Y la media es la misma. Las trayectorias que dibujamos no son las que creemos, pero **son de las que hay**: el atractor y sus medias sí son fiables. Es la diferencia entre el tiempo y el clima de [Dónde pasa el tiempo](../Donde_Pasa_el_Tiempo/index.html).
+
+### Romper una hipótesis: calentar menos, o mucho más
+
+!!!code: Pruébalo: otros valores de ρ
+   ~~~~ Julia live
+   for ρ in (0.5, 14, 24.5, 28, 100.5)
+       q = llegar(lorenz(; ρ), (1.0, 2.0, 20.0), 300; h = 0.005)
+       λ = exponente_flujo(lorenz(; ρ), q; T = 300, h = 0.005)
+       zs = last.(seguir(lorenz(; ρ), q, 40; h = 0.005))
+       @printf("ρ = %5.1f: exponente %6.3f, z entre %6.2f y %6.2f\n",
+               ρ, λ, extrema(zs)...)
+   end
+   ~~~~
+
+Con $\rho = 0.5$ el aire se para, y con $14$ gira siempre hacia el mismo lado. Con $24.5$ depende de dónde se empiece: hay dos equilibrios que atraen y, a la vez, un atractor extraño. Con $100.5$ hay movimiento sin caos: un ciclo límite, en una **ventana** como las de la logística. Que haya tres variables y mucho calor permite el caos. No lo asegura.
+
+## Resultados
+
+| $\rho$ | Qué pasa |
+|---|---|
+| menos de $1$ | todo se para |
+| de $1$ a $24.74$ | dos giros estables; a partir de $24.06$, también un atractor extraño |
+| $28$ | un atractor extraño, y nada más que atraiga |
+| por encima | caos con ventanas de ciclos |
+
+| Quiero | Tengo que |
+|---|---|
+| $2.54$ unidades más de previsión | medir diez veces mejor |
+| el doble de previsión | elevar al cuadrado el error relativo |
+
+## De vuelta a la previsión
+
+La atmósfera de verdad tiene muchísimas más variables, pero le pasa lo mismo, y peor: los detalles pequeños se estropean antes que los grandes. Los estudios con los mejores modelos estiman que, aun midiendo casi perfectamente, la previsión del día a día en latitudes medias no pasará de unas dos semanas [@zhang2019]. Hoy se llega a unos diez días. Queda margen, pero tiene techo.
+
+Lo que han cambiado los servicios meteorológicos es la pregunta. No lanzan una previsión, sino unas cincuenta, con comienzos un poco distintos, todos compatibles con lo medido. Si casi todas dicen lluvia, llueve. Si cada una va por su lado, también eso es información: hoy no se sabe.
+
+!!!code: Pruébalo: una previsión con muchos comienzos
+   ¿Qué parte de $500$ tiempos casi iguales está en el lado derecho, $x > 0$?
+
+   ~~~~ Julia live
+   for (nombre, q) in (("un día fácil  ", comienzos[32]),
+                       ("un día difícil", comienzos[20]))
+       print(nombre, ": ")
+       nube = [q .+ 0.1 .* (randn(), randn(), randn()) for _ in 1:500]
+       for t in 1:8
+           nube = [llegar(lorenz(), s, 1) for s in nube]
+           @printf("%5.0f %%", 100 * mean(s -> s[1] > 0, nube))
+       end
+       println()
+   end
+   ~~~~
+
+Mientras dicen cero o cien, la previsión es segura. Un día se puede asegurar el futuro durante cuatro unidades de tiempo, y otro, ni durante una. Al final los dos se quedan en el cincuenta: eso ya no es una previsión, es el clima.
+
+## Más allá del tiempo
+
+### La mariposa
+
+En 1972 Lorenz dio una charla que se titulaba «¿Puede el aleteo de una mariposa en Brasil provocar un tornado en Texas?». No decía que las mariposas causen tornados. Si un aleteo puede provocarlo, otro puede evitarlo, y hay millones. Lo que decía es que un cambio así basta para que no se pueda saber **cuál** de los tiempos posibles tocará.
+
+### El sistema solar
+
+Los planetas también son caóticos, pero a otra escala: su exponente es de uno partido por unos cinco millones de años. Jacques Laskar y Mickaël Gastineau simularon $2501$ sistemas solares que se diferenciaban en la posición de Mercurio en menos de un metro. En el uno por ciento, Mercurio acaba en una órbita tan alargada que puede chocar con otro planeta antes de cinco mil millones de años [@laskar2009].
+
+## Qué ganamos
+
+!!!note: Lo que dio el experimento
+   Una tabla en la que el tiempo ganado con cada decimal era siempre el mismo.
+
+!!!note: Lo que dio la teoría
+   - **Por qué**: el error se multiplica, así que la duración va con el logaritmo.
+   - **Dónde acaba todo**: en un conjunto sin volumen que no es ni un punto ni un ciclo.
+   - **Qué se puede predecir**, y qué no: el clima sí, el tiempo solo un rato.
+
+Si de este capítulo recuerdas una sola cosa, que sea esta: **cada cifra de precisión añade a la previsión siempre el mismo tiempo**.
+
+## Ejercicios
+
+!!!ejercicio:#ej-duracion Cuánto dura
+   El tiempo que vale una previsión con exponente `λ`, error inicial `δ` y error admisible `Δ`. Si `δ` ya es mayor que `Δ`, cero.
+
+   ~~~~ Julia live ejercicio
+   function duracion(λ, δ, Δ)
+       return 0.0   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   duracion(1, 1, exp(3)) ≈ 3
+   duracion(0.906, 1e-6, 1) ≈ 6 * log(10) / 0.906
+   duracion(2, 5, 1) == 0
+   duracion(0.5, 0.1, 1) ≈ 2 * log(10)
+   ~~~~
+
+   ~~~~ Julia solucion
+   function duracion(λ, δ, Δ)
+       return max(0, log(Δ / δ) / λ)
+   end
+   ~~~~
+
+!!!ejercicio:#ej-equilibrios Los ojos del atractor
+   Los equilibrios de las ecuaciones de Lorenz, en una lista de tuplas: uno si $\rho \le 1$, tres si $\rho > 1$ (el orden no importa).
+
+   ~~~~ Julia live ejercicio
+   function equilibrios_lorenz(ρ, β)
+       return [(0.0, 0.0, 0.0)]   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   length(equilibrios_lorenz(0.5, 1)) == 1
+   length(equilibrios_lorenz(28, 8 / 3)) == 3
+   (3.0, 3.0, 9.0) in equilibrios_lorenz(10, 1)
+   (-3.0, -3.0, 9.0) in equilibrios_lorenz(10, 1)
+   (4.0, 4.0, 4.0) in equilibrios_lorenz(5, 4)
+   length(equilibrios_lorenz(1, 1)) == 1
+   ~~~~
+
+   ~~~~ Julia solucion
+   function equilibrios_lorenz(ρ, β)
+       ρ <= 1 && return [(0.0, 0.0, 0.0)]
+       c = sqrt(β * (ρ - 1))
+       return [(0.0, 0.0, 0.0), (c, c, ρ - 1.0), (-c, -c, ρ - 1.0)]
+   end
+   ~~~~
+
+!!!ejercicio:#ej-conjunto Fiarse de la previsión
+   Con una lista `xs` de resultados de una previsión por conjuntos, devuelve `"derecha"` si más del 90 % son positivos, `"izquierda"` si más del 90 % son negativos y `"no se sabe"` si no.
+
+   ~~~~ Julia live ejercicio
+   function prevision(xs)
+       return "no se sabe"   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   prevision([1, 2, 3, 4]) == "derecha"
+   prevision([-1, -2, -3]) == "izquierda"
+   prevision([1, 1, 1, -1]) == "no se sabe"
+   prevision([ones(95); -ones(5)]) == "derecha"
+   prevision([ones(17); -ones(3)]) == "no se sabe"
+   prevision([-ones(17); ones(3)]) == "no se sabe"
+   ~~~~
+
+   ~~~~ Julia solucion
+   function prevision(xs)
+       derecha = count(>(0), xs) / length(xs)
+       izquierda = count(<(0), xs) / length(xs)
+       derecha > 0.9 && return "derecha"
+       izquierda > 0.9 && return "izquierda"
+       return "no se sabe"
+   end
+   ~~~~
+
+!!!ejercicio:#ej-simetria La simetría
+   Comprueba que, si $(x(t), y(t), z(t))$ es solución, $(-x(t), -y(t), z(t))$ también. ¿Qué dice eso de la media de $x$ en el atractor? ¿Y del eje $z$?
+
+!!!ejercicio:#ej-medio-siglo Medio siglo de mejoras
+   Desde 1980 la previsión útil ha ganado más o menos un día por década. Si el error de la atmósfera se dobla cada dos días, ¿por cuánto hay que dividir el error inicial para ganar cuatro días? ¿Qué más puede haber mejorado, aparte de los datos?
+
+!!!ejercicio:#ej-clima El clima de Lorenz
+   Calcula la media de $z$ en el atractor para $\rho = 28, 29, 30$. ¿Se puede predecir el efecto de «calentar» un poco, aunque no se pueda predecir el tiempo?
+
+## Referencias
+
+<div class="referencias" data-lecturas="strogatz2018,hirsch2013"></div>
