@@ -31,6 +31,13 @@
   "azar_o_regla.sin_correlacion": [
    {
     "tipo": "relacionado",
+    "libro": "Información y criptografía",
+    "nombre": "Registro con realimentación",
+    "capitulo": "Una máquina de fabricar claves",
+    "url": "https://fsancho.github.io/Informacion-y-criptografia/Temas/Una_Maquina_de_Fabricar_Claves/index.html#la_teor%C3%ADa/cu%C3%A1nto_dura_sin_repetirse"
+   },
+   {
+    "tipo": "relacionado",
     "libro": "Introducción a la Inferencia Causal",
     "nombre": "Correlación no implica causalidad",
     "capitulo": "Motivación",
@@ -201,6 +208,13 @@
     "nombre": "Palabras y espacio de códigos",
     "capitulo": "El espacio de códigos y el atractor",
     "url": "https://fsancho.github.io/Fractales-y-Procesos-Iterados/Temas/El_Espacio_de_Codigos_y_el_Atractor/index.html"
+   },
+   {
+    "tipo": "relacionado",
+    "libro": "Información y criptografía",
+    "nombre": "Mensajes típicos",
+    "capitulo": "Lo que no se puede encoger",
+    "url": "https://fsancho.github.io/Informacion-y-criptografia/Temas/Lo_que_no_se_Puede_Encoger/index.html#la_teor%C3%ADa/lo_t%C3%ADpico"
    }
   ],
   "estirar_y_doblar.dimension_cajas": [
